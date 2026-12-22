@@ -80,5 +80,5 @@ TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
 
 | | |
 |---|---|
-| Milestone | **M0 Setup and spikes**: setup and the editor and terminal spikes built |
-| Next | M0-4 (language servers), then plan M1 |
+| Milestone | **M0 Setup and spikes**: done: setup and the three spikes |
+| Next | review `plans/M1.md`, then cut `milestone/m1` |
