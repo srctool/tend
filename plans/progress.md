@@ -3,6 +3,8 @@
 - 2026-12-22 Vault notes updated with TD-5 to TD-10; M0 planned.
 - 2026-12-22 M0-1, M0-2, M0-3 built in `.worktree/m0-setup-and-spikes`, uncommitted; results in `M0-results.md`.
 - 2026-12-22 `srctool/tend`, board #14 and M0 issues created: #1 (parent), #2 M0-1, #3 M0-2, #4 M0-3, #5 M0-4.
+- 2026-12-22 PR #6 (M0-1 to M0-3) squash-merged into `milestone/m0` as 4da1a00, CI green.
+- 2026-12-22 M0-4 done: every navigation request answered in all four languages; results in `M0-results.md`. M1 planned in `M1.md`.
 
 ## Rulings
 

@@ -37,4 +37,29 @@ xterm.js's default renderer was enough; the WebGL addon was not added.
 - Resize during heavy output (review focus 4).
 - Theme change with a file open (review focus 5): `setDark` swaps the theme in place; no test drives it.
 - Grammars: Dart, Kotlin, Swift and Objective-C use CodeMirror's stream parsers, not Lezer.
-- M0-4, the language server probe: its own task.
+- M0-4, the language server probe: below.
+
+## Language servers (M0-4)
+
+`node tests/spikes/lsp/probe.mjs` (small fixtures), and `python3 tests/spikes/lsp/make-app.py <folder>` followed by the same probe for a real Gradle and Xcode project: a fresh `flutter create` app with Kotlin, Swift and Objective-C added, declaration and caller in separate files. Flutter 3.47.1, Dart 3.13.1, JetBrains Kotlin server ILS-271.4960.0 (from the VS Code extension), `sourcekit-lsp` from Xcode with Swift 6.4.2.
+
+| Request | Dart (package) | Kotlin (Flutter `android/`) | Swift (Flutter `ios/`) | Objective-C (Flutter `ios/`) |
+|---|---|---|---|---|
+| definition | yes | yes | yes | yes |
+| declaration | not offered | not offered | not offered | yes |
+| references | yes | yes | yes | yes |
+| implementation | yes | yes | yes | yes |
+| document symbols | yes | yes | yes | yes |
+| call hierarchy (incoming) | yes | yes | yes | yes |
+| type hierarchy (subtypes) | yes | yes | yes | yes |
+
+All four languages answer the navigation Tend needs, under these conditions:
+
+- **Go to Declaration** uses `definition`; only Objective-C answers `declaration`.
+- **Kotlin needs a Gradle project.** On a lone `.kt` file it finds only definitions and file symbols.
+- **Xcode needs build information.** On the bare `ios/` folder, Swift and Objective-C find only definitions and file symbols. With a `compile_commands.json` made from an `xcodebuild` log (`tests/spikes/lsp/compile-commands.py`), everything works. No third-party tool was needed. M2-4 has to produce this and refresh it when files are added.
+- **The index follows the path spelling of the build.** Opening `/private/tmp/…` after building as `/tmp/…` returned no Swift references, so Tend must not resolve symlinks differently from the build.
+- **The Kotlin server is partly closed source.** Its repository says so, and the VS Code build is under the JetBrains Free Plugin License. Whether Tend may download it for the user is a decision for Wiki before M2-3.
+
+Not tested: a large real app (indexing time and memory), completion, diagnostics, formatting, and rebuilding after edits.
+
