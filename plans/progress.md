@@ -1,9 +1,18 @@
 # Progress
 
 - 2026-12-22 Vault notes updated with TD-5 to TD-10; M0 planned.
+- 2026-12-22 M0-1, M0-2, M0-3 built in `.worktree/m0-setup-and-spikes`, uncommitted; results in `M0-results.md`.
+- 2026-12-22 `srctool/tend`, board #14 and M0 issues created: #1 (parent), #2 M0-1, #3 M0-2, #4 M0-3, #5 M0-4.
 
 ## Rulings
 
 - Ruling: the harness in `tests/harness/` provides the PTY with `node-pty` — Croft's fake host has none — cost if wrong: the harness is thrown away; the view uses only the plugin API.
 - Ruling: M0 gets a fourth task, the language server capability spike — TD-5 and TD-8 rest on it — cost if wrong: an hour of work moved.
 - Ruling: task worktrees are cut from the local `milestone/m0` — there is no remote yet — cost if wrong: none once `origin` exists.
+- Ruling: M0-1 to M0-3 share one worktree — task branches may not be committed yet, so later tasks could not build on a merged scaffold — cost if wrong: one PR and one squash commit cover three issues.
+- Ruling: Atom One colours under 4.5:1 are darkened or lightened — the contrast requirement wins — cost if wrong: eight colour values.
+- Ruling: `playwright-core` is held at 1.65 — it matches the WebKit already installed, so nothing was downloaded — cost if wrong: bump and install.
+- Ruling: the terminal shares one handler per notification and routes by terminal id — the plugin API client allows one — cost if wrong: small refactor in M1-7.
+- Ruling: the SDK comes from Croft's v0.8.0 release tarball and `sprout.toml` asks `api = "^0.8"` — the newest release — cost if wrong: version bump.
+- Ruling: Dart, Kotlin, Swift and Objective-C use CodeMirror's built-in (stream) highlighters in 1.0, changing FR-2 and TD-4 — Wiki agreed 2026-12-22; no official Lezer grammar exists — cost if wrong: swap the grammars later, in Tend and in Graft's diffs.
+- Ruling: task PRs are squash-merged into the milestone branch on green CI without asking (autopilot) — Wiki, 2026-12-22 — cost if wrong: a revert on the milestone branch.

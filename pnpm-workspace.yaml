@@ -1,0 +1,5 @@
+packages:
+  - "views/*"
+  - "tests"
+onlyBuiltDependencies:
+  - node-pty

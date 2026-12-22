@@ -1,0 +1,10 @@
+{
+  "name": "@srctool/tend-tests",
+  "version": "0.0.0",
+  "license": "MPL-2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"fixtures/**/*.test.mjs\""
+  }
+}
