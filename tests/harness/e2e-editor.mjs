@@ -104,6 +104,21 @@ try {
   assert.equal(after.top, before.top);
   assert.equal(after.line, before.line);
 
+  // FR-4: a BOM, CRLF and Latin-1 stay as they were; a binary file is refused.
+  const d = join(project, "d.txt");
+  await writeFile(d, Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a]));
+  await open(d);
+  await page.keyboard.type("x");
+  await save();
+  await until(async () =>
+    (await readFile(d)).equals(Buffer.from([0x78, 0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a])),
+  );
+  const e = join(project, "e.bin");
+  await writeFile(e, Buffer.from([0, 1, 2, 0]));
+  assert.equal(await open(e), false);
+  assert.match(await page.getByRole("alert").innerText(), /isn't a text file/);
+  await page.getByRole("button", { name: "Open with…" }).waitFor();
+
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
 } finally {

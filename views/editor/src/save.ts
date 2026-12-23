@@ -4,6 +4,7 @@
 import { en } from "@srctool/tend-shared";
 
 import { type DocumentStore, SaveConflict } from "./documents.js";
+import { Unencodable } from "./encoding.js";
 
 export const fileName = (uri: string) => decodeURIComponent(uri.slice(uri.lastIndexOf("/") + 1));
 
@@ -14,10 +15,9 @@ export async function saveAll(store: DocumentStore): Promise<string[]> {
   return results.flatMap((result, i) => {
     if (result.status === "fulfilled") return [];
     const name = fileName(uris[i] as string);
-    return [
-      result.reason instanceof SaveConflict
-        ? en.editor.saveConflict(name)
-        : en.editor.saveFailed(name),
-    ];
+    const { reason } = result;
+    if (reason instanceof SaveConflict) return [en.editor.saveConflict(name)];
+    if (reason instanceof Unencodable) return [en.editor.saveEncoding(name, reason.encoding)];
+    return [en.editor.saveFailed(name)];
   });
 }

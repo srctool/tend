@@ -20,9 +20,9 @@ function disk(files: Record<string, string>) {
   const client = {
     async request(method: string, { uri, content }: { uri: string; content?: string }) {
       calls.push(method);
-      if (method === "fs.read") return { content: files[uri] };
+      if (method === "fs.read") return { content: btoa(files[uri] as string) };
       if (method === "fs.write") {
-        files[uri] = content as string;
+        files[uri] = atob(content as string);
         stamps[uri] = ++clock;
         return null;
       }

@@ -13,6 +13,11 @@ export const en = {
     discard: (name: string) => `Discard the unsaved changes to ${name}?`,
     openFailed: (name: string) => `Couldn't open ${name}.`,
     saveFailed: (name: string) => `Couldn't save ${name}.`,
+    notText: (name: string) => `${name} isn't a text file.`,
+    openWith: "Open with…",
+    saveEncoding: (name: string, encoding: string) =>
+      `${name} has characters ${encoding} can't hold, so it wasn't saved.`,
+    large: (name: string) => `${name} is over 5 MB: read-only, without highlighting.`,
     saveConflict: (name: string) =>
       `${name} changed on disk since it was opened, so it wasn't saved.`,
   },

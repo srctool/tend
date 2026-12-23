@@ -9,6 +9,7 @@
 - 2026-12-23 M2 planned in `M2.md` (1.0 is M1 then M2); issues for M1 and M2 on board #14 in Todo.
 - 2026-12-23 `milestone/m1` cut from `develop`. M1-1 (#11) built: document store, tabs, split, save.
 - 2026-12-23 M1-1 squash-merged as 917fe17 (PR #38). M1-2 (#12) built: Lezer and stream grammars, theme change in place.
+- 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
 
 ## Rulings
 
@@ -28,3 +29,6 @@
 - Ruling: `lifecycle.saveState` keeps the text of unsaved buffers, not only tabs and positions — a discarded view must lose nothing — cost if wrong: a large state for a large unsaved file.
 - Ruling: a save is refused when size or modification time changed since the read, before M1-5 adds the conflict bar — never overwrite without asking — cost if wrong: a false refusal on a touched file.
 - Ruling: every grammar is in the editor bundle, not loaded on demand (344 KB gzipped) — `languageFor` stays synchronous and the budgets still hold — cost if wrong: split with dynamic imports.
+- Ruling: a file that is not valid UTF-8 and has no BOM is read as Latin-1, byte for byte — nothing is lost on save — cost if wrong: another 8-bit encoding shows the wrong letters until detection is added.
+- Ruling: mixed line endings keep each `\r` as a character in the line — unchanged bytes must stay unchanged — cost if wrong: a visible mark at the end of some lines.
+- Ruling: the 5 MB large-file mode of 04 - UI Specification is built with M1-4 (no task named it), without the loading progress — cost if wrong: a progress bar later.
