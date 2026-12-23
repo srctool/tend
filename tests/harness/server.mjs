@@ -81,12 +81,12 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       const info = await stat(inside(uri));
       return { kind: "file", size: info.size, modifiedMs: Math.floor(info.mtimeMs) };
     });
-    peer.handle("fs.read", async ({ uri }) => ({
-      content: await readFile(inside(uri), "utf8"),
-      encoding: "utf8",
+    peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
+      content: await readFile(inside(uri), encoding),
+      encoding,
     }));
-    peer.handle("fs.write", async ({ uri, content }) => {
-      await writeFile(inside(uri), content);
+    peer.handle("fs.write", async ({ uri, content, encoding = "utf8" }) => {
+      await writeFile(inside(uri), content, encoding);
       return null;
     });
     peer.handle("ui.confirm", () => ({ confirmed: true }));

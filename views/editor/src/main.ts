@@ -21,6 +21,7 @@ const ready = croft.ready.then(({ theme }) => {
     root,
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
+    openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
     confirmDiscard: async (name) => {
       const { confirmed } = await croft.request("ui.confirm", {
         title: en.editor.discardTitle,
