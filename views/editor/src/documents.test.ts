@@ -8,7 +8,7 @@ import { EditorState } from "@codemirror/state";
 
 import { DocumentStore, type FsClient, SaveConflict } from "./documents.js";
 import { saveAll } from "./save.js";
-import { mirror, Panes, paneKey } from "./split.js";
+import { mirror, Panes, paneKey, replaceWith } from "./split.js";
 import { closeTab, emptyLayout, openTab, split } from "./tabs.js";
 
 const A = "croft://p/a.txt";
@@ -20,6 +20,7 @@ function disk(files: Record<string, string>) {
   const client = {
     async request(method: string, { uri, content }: { uri: string; content?: string }) {
       calls.push(method);
+      if (method !== "fs.write" && files[uri] === undefined) throw new Error("not found");
       if (method === "fs.read") return { content: btoa(files[uri] as string) };
       if (method === "fs.write") {
         files[uri] = atob(content as string);
@@ -29,11 +30,14 @@ function disk(files: Record<string, string>) {
       return { size: (files[uri] as string).length, modifiedMs: stamps[uri] ?? 1 };
     },
   } as FsClient;
+  const remove = (uri: string) => {
+    delete files[uri];
+  };
   const touch = (uri: string, content: string) => {
     files[uri] = content;
     stamps[uri] = ++clock;
   };
-  return { client, files, calls, touch };
+  return { client, files, calls, touch, remove };
 }
 
 const type = (store: DocumentStore, uri: string, insert: string) => {
@@ -118,4 +122,69 @@ test("FR-1 tabs and split", () => {
   assert.deepEqual(layout.groups[0], { tabs: ["a"], active: "a" });
   layout = closeTab(layout, "a", 0);
   assert.deepEqual(layout.groups, [{ tabs: [] }]);
+});
+
+test("FR-5 reloads when unmodified", async () => {
+  const { client, touch } = disk({ [A]: "one\ntwo" });
+  const store = new DocumentStore(client);
+  await store.open(A);
+  assert.equal(await store.onExternalChange(A), "same");
+  touch(A, "one\nTWO");
+  assert.equal(await store.onExternalChange(A), "reload");
+  assert.equal(store.get(A)?.text.toString(), "one\nTWO");
+  assert.equal(store.dirty(A), false);
+});
+
+test("FR-5 shows the bar when modified", async () => {
+  const { client, files, touch } = disk({ [A]: "one" });
+  const store = new DocumentStore(client);
+  await store.open(A);
+  type(store, A, "mine ");
+  touch(A, "theirs");
+  assert.equal(await store.onExternalChange(A), "conflict");
+  assert.equal(store.get(A)?.text.toString(), "mine one");
+  await assert.rejects(store.save(A), SaveConflict);
+
+  store.keepMine(A);
+  await store.save(A);
+  assert.equal(files[A], "mine one");
+
+  type(store, A, "more ");
+  touch(A, "theirs again");
+  await store.onExternalChange(A);
+  store.loadTheirs(A);
+  assert.equal(store.get(A)?.text.toString(), "theirs again");
+  assert.equal(store.dirty(A), false);
+});
+
+test("FR-5 our own save is not someone else's change", async () => {
+  const { client } = disk({ [A]: "one" });
+  const store = new DocumentStore(client);
+  await store.open(A);
+  type(store, A, "x");
+  const saving = store.save(A);
+  const heard = store.onExternalChange(A);
+  await saving;
+  assert.equal(await heard, "same");
+});
+
+test("FR-5 keeps text of a deleted file", async () => {
+  const { client, files, remove } = disk({ [A]: "one" });
+  const store = new DocumentStore(client);
+  await store.open(A);
+  remove(A);
+  assert.equal(await store.onExternalChange(A), "deleted");
+  assert.equal(store.get(A)?.text.toString(), "one");
+  assert.equal(store.dirty(A), true);
+  await store.save(A);
+  assert.equal(files[A], "one");
+  assert.equal(store.dirty(A), false);
+});
+
+test("FR-5 a reload keeps cursors outside the change", () => {
+  const before = EditorState.create({ doc: "aaa\nbbb\nccc", selection: { anchor: 9 } });
+  const after = EditorState.create({ doc: "aaa\nbbbbbb\nccc" });
+  const next = before.update(replaceWith(before.doc, after.doc)).state;
+  assert.equal(next.doc.toString(), after.doc.toString());
+  assert.equal(next.selection.main.head, 12);
 });
