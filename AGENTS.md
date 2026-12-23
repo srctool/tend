@@ -67,6 +67,7 @@ TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
 | `pnpm build` | type-check and build every view |
 | `pnpm test` | unit tests |
 | `pnpm check` | everything CI runs: Biome, build, tests |
+| `pnpm e2e:editor` | the editor in WebKit against real files (WebKit installed) |
 | `pnpm format` | format with Biome |
 | `pnpm perf:editor`, `pnpm perf:terminal` | M0 measurements in WebKit and Chrome (need both installed) |
 
@@ -80,5 +81,5 @@ TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
 
 | | |
 |---|---|
-| Milestone | **M0 Setup and spikes**: done: setup and the three spikes |
-| Next | review `plans/M1.md`, then cut `milestone/m1` |
+| Milestone | **M1 Light**: in progress on `milestone/m1` |
+| Next | the tasks of `plans/M1.md` in order |

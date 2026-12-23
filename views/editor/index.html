@@ -4,7 +4,21 @@
     <meta charset="utf-8" />
     <title>Tend editor</title>
     <style>
+      body { background: var(--camo-color-surface, #282c34); color: var(--camo-color-on-surface, #abb2bf); font: 13px system-ui, sans-serif; }
       html, body, #editor { margin: 0; height: 100%; }
+      #editor { display: flex; flex-direction: column; }
+      .status:empty { display: none; }
+      .status { padding: 4px 8px; }
+      .panes { display: flex; flex: 1; min-height: 0; }
+      .empty { margin: auto; }
+      .pane { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+      .pane + .pane { border-left: 1px solid var(--camo-color-outline-variant, #3a3f4b); }
+      .tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--camo-color-outline-variant, #3a3f4b); }
+      .tab { display: flex; }
+      .tabs button { background: none; border: 0; color: inherit; font: inherit; padding: 4px 8px; cursor: pointer; }
+      .tabs [aria-selected="true"] { background: var(--camo-color-surface-container-high, #2c313a); }
+      .tabs > .split { margin-left: auto; white-space: nowrap; }
+      .host { flex: 1; min-height: 0; }
       .cm-editor { height: 100%; }
     </style>
   </head>

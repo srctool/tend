@@ -13,6 +13,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "check": "biome ci . && pnpm -r build && pnpm -r test",
+    "e2e:editor": "pnpm build && node tests/harness/e2e-editor.mjs",
     "perf:editor": "pnpm build && node tests/perf/editor.mjs",
     "perf:terminal": "pnpm build && node tests/perf/terminal.mjs"
   },

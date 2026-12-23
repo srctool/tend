@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// The panes on screen: tabs over one CodeMirror view per group (FR-1).
+
+import { EditorState, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { en } from "@srctool/tend-shared";
+
+import type { DocumentStore, Unsaved } from "./documents.js";
+import { editorExtensions, setDark } from "./editor.js";
+import { fileName, saveAll } from "./save.js";
+import { mirror, Panes, paneKey } from "./split.js";
+import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
+
+interface Position {
+  anchor: number;
+  head: number;
+  top: number;
+}
+
+export interface SavedWorkspace {
+  layout: Layout;
+  positions: Record<string, Position>;
+  unsaved: Unsaved[];
+}
+
+interface Pane {
+  element: HTMLElement;
+  tabs: HTMLElement;
+  view: EditorView;
+  key?: string;
+}
+
+export interface WorkspaceOptions {
+  root: HTMLElement;
+  store: DocumentStore;
+  confirmDiscard(name: string): Promise<boolean>;
+  dark: boolean;
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  parent: HTMLElement,
+): HTMLElementTagNameMap[K] {
+  const created = document.createElement(tag);
+  created.className = className;
+  parent.append(created);
+  return created;
+}
+
+export class Workspace {
+  layout: Layout = emptyLayout();
+  readonly #options: WorkspaceOptions;
+  readonly #states = new Panes();
+  readonly #positions = new Map<string, Position>();
+  readonly #panes: Pane[] = [];
+  readonly #row: HTMLElement;
+  readonly #status: HTMLElement;
+  readonly #empty: HTMLElement;
+  #dark: boolean;
+
+  constructor(options: WorkspaceOptions) {
+    this.#options = options;
+    this.#dark = options.dark;
+    this.#status = element("div", "status", options.root);
+    this.#status.setAttribute("role", "alert");
+    this.#row = element("div", "panes", options.root);
+    this.#empty = element("p", "empty", this.#row);
+    this.#empty.textContent = en.editor.empty;
+    options.root.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === "s") {
+        event.preventDefault();
+        void this.saveAll();
+      }
+    });
+  }
+
+  report(message: string): void {
+    this.#status.textContent = message;
+  }
+
+  async saveAll(): Promise<void> {
+    this.report((await saveAll(this.#options.store)).join(" "));
+    this.#renderTabs();
+  }
+
+  async open(uri: string): Promise<boolean> {
+    try {
+      await this.#options.store.open(uri);
+    } catch {
+      this.report(en.editor.openFailed(fileName(uri)));
+      return false;
+    }
+    this.report("");
+    this.layout = openTab(this.layout, uri);
+    this.render();
+    this.#panes[this.layout.focused]?.view.focus();
+    return true;
+  }
+
+  async close(uri: string, group: number): Promise<void> {
+    const next = closeTab(this.layout, uri, group);
+    const gone = !isShown(next, uri);
+    if (gone && this.#options.store.dirty(uri)) {
+      if (!(await this.#options.confirmDiscard(fileName(uri)))) return;
+    }
+    this.#forget();
+    this.layout = closeTab(this.layout, uri, group);
+    if (!isShown(this.layout, uri)) {
+      this.#options.store.close(uri);
+      for (const map of [this.#states.states, this.#positions]) {
+        for (const key of map.keys()) if (key.endsWith(` ${uri}`)) map.delete(key);
+      }
+    }
+    this.render();
+  }
+
+  splitEditor(): void {
+    this.layout = split(this.layout);
+    this.render();
+    this.#panes[this.layout.focused]?.view.focus();
+  }
+
+  setDark(dark: boolean): void {
+    this.#dark = dark;
+    for (const pane of this.#panes) if (pane.key) setDark(pane.view, dark);
+  }
+
+  save(): SavedWorkspace {
+    this.#remember();
+    return {
+      layout: this.layout,
+      positions: Object.fromEntries(this.#positions),
+      unsaved: this.#options.store.unsaved(),
+    };
+  }
+
+  async restore({ layout, positions, unsaved }: SavedWorkspace): Promise<void> {
+    const { store } = this.#options;
+    for (const buffer of unsaved) store.restore(buffer);
+    for (const [key, position] of Object.entries(positions)) this.#positions.set(key, position);
+    let next = layout;
+    const uris = new Set(layout.groups.flatMap((group) => group.tabs));
+    for (const uri of uris) {
+      try {
+        await store.open(uri);
+      } catch {
+        // Deleted since: drop its tabs rather than show an empty file under its name.
+        for (let i = next.groups.length - 1; i >= 0; i--) next = closeTab(next, uri, i);
+      }
+    }
+    this.layout = next;
+    this.render();
+  }
+
+  render(): void {
+    while (this.#panes.length > this.layout.groups.length) {
+      this.#panes.pop()?.element.remove();
+    }
+    while (this.#panes.length < this.layout.groups.length) this.#addPane();
+    this.layout.groups.forEach((group, i) => {
+      this.#show(i, group.active);
+    });
+    this.#empty.hidden = this.layout.groups.some((group) => group.tabs.length > 0);
+    this.#renderTabs();
+  }
+
+  #addPane(): void {
+    const index = this.#panes.length;
+    const pane = element("section", "pane", this.#row);
+    const tabs = element("div", "tabs", pane);
+    tabs.setAttribute("role", "tablist");
+    const view = new EditorView({
+      parent: element("div", "host", pane),
+      dispatchTransactions: (trs) => this.#dispatched(index, trs),
+    });
+    view.dom.addEventListener("focusin", () => {
+      this.layout = { ...this.layout, focused: index };
+    });
+    this.#panes.push({ element: pane, tabs, view });
+  }
+
+  #dispatched(index: number, trs: readonly Transaction[]): void {
+    const pane = this.#panes[index] as Pane;
+    pane.view.update(trs);
+    const uri = this.layout.groups[index]?.active;
+    if (!uri || pane.key !== paneKey(index, uri)) return;
+    for (const tr of trs) {
+      const spec = mirror(tr);
+      if (!spec) continue;
+      const wasDirty = this.#options.store.dirty(uri);
+      this.#options.store.update(uri, tr.newDoc);
+      const shown = this.#panes.flatMap((other) => (other.key ? [other.key] : []));
+      this.#states.apply(uri, spec, shown);
+      for (const other of this.#panes) {
+        if (other !== pane && other.key?.endsWith(` ${uri}`)) other.view.dispatch(spec);
+      }
+      if (wasDirty !== this.#options.store.dirty(uri)) this.#renderTabs();
+    }
+  }
+
+  /** Keeps what each shown pane holds, before it shows something else. */
+  #remember(): void {
+    for (const { key, view } of this.#panes) {
+      if (!key) continue;
+      this.#states.states.set(key, view.state);
+      const { anchor, head } = view.state.selection.main;
+      this.#positions.set(key, { anchor, head, top: view.scrollDOM.scrollTop });
+    }
+  }
+
+  /** After a close the group numbers move, so the panes start again from what is remembered. */
+  #forget(): void {
+    this.#remember();
+    for (const pane of this.#panes) delete pane.key;
+  }
+
+  #show(index: number, uri: string | undefined): void {
+    const pane = this.#panes[index] as Pane;
+    const key = uri ? paneKey(index, uri) : undefined;
+    pane.view.dom.hidden = !key;
+    if (pane.key === key) return;
+    if (pane.key) {
+      this.#states.states.set(pane.key, pane.view.state);
+      const { anchor, head } = pane.view.state.selection.main;
+      this.#positions.set(pane.key, { anchor, head, top: pane.view.scrollDOM.scrollTop });
+    }
+    if (!key || !uri) {
+      delete pane.key;
+      return;
+    }
+    const doc = this.#options.store.get(uri);
+    if (!doc) return;
+    pane.key = key;
+    const position = this.#positions.get(key);
+    const kept = this.#states.states.get(key);
+    const at = (n: number) => Math.min(n, doc.text.length);
+    pane.view.setState(
+      kept?.doc.eq(doc.text)
+        ? kept
+        : EditorState.create({
+            doc: doc.text,
+            selection: position
+              ? { anchor: at(position.anchor), head: at(position.head) }
+              : { anchor: 0 },
+            extensions: editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+          }),
+    );
+    setDark(pane.view, this.#dark);
+    if (position) {
+      pane.view.requestMeasure({
+        read: () => {},
+        write: () => {
+          pane.view.scrollDOM.scrollTop = position.top;
+        },
+      });
+    }
+  }
+
+  #renderTabs(): void {
+    this.layout.groups.forEach((group, index) => {
+      const bar = this.#panes[index]?.tabs;
+      if (!bar) return;
+      bar.replaceChildren();
+      for (const uri of group.tabs) {
+        const name = fileName(uri);
+        const tab = element("div", "tab", bar);
+        const select = element("button", "select", tab);
+        select.type = "button";
+        select.setAttribute("role", "tab");
+        select.setAttribute("aria-selected", String(uri === group.active));
+        select.title = decodeURIComponent(uri);
+        select.textContent = this.#options.store.dirty(uri) ? `${name} •` : name;
+        if (this.#options.store.dirty(uri)) {
+          select.setAttribute("aria-label", `${name}, ${en.editor.unsaved}`);
+        }
+        select.addEventListener("click", () => {
+          this.layout = openTab(this.layout, uri, index);
+          this.render();
+          this.#panes[index]?.view.focus();
+        });
+        const close = element("button", "close", tab);
+        close.type = "button";
+        close.textContent = "×";
+        close.setAttribute("aria-label", en.editor.close(name));
+        close.addEventListener("click", () => void this.close(uri, index));
+      }
+      if (this.layout.groups.length === 1 && group.active) {
+        const button = element("button", "split", bar);
+        button.type = "button";
+        button.textContent = en.editor.split;
+        button.addEventListener("click", () => this.splitEditor());
+      }
+    });
+  }
+}

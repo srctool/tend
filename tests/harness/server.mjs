@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Tend contributors
 
-// Dev only. Stands in for the parts of Croft the terminal spike needs, with a real PTY,
+// Dev only. Stands in for the parts of Croft the views need: files, and a real PTY,
 // which Croft's fake host does not have. It runs a shell for whoever holds the token, so
 // it listens on this machine only and checks the page's origin.
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, realpathSync } from "node:fs";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -53,6 +54,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       req.headers.origin === origin && req.headers["sec-websocket-protocol"] === token,
   });
 
+  let latest;
   sockets.on("connection", (socket) => {
     const terminals = new Map();
     let next = 1;
@@ -69,6 +71,25 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     };
     peer.handle("projects.active", () => ({ project: { id: "p", name: "harness" } }));
     peer.handle("projects.roots", () => ({ roots: [pathToFileURL(root).href] }));
+    // Files, inside the project only, with the symlink's target checked and not its name.
+    const inside = (uri) => {
+      const path = realpathSync(fileURLToPath(uri));
+      if (!path.startsWith(root + sep)) throw new RpcError(-32000, "outside the project");
+      return path;
+    };
+    peer.handle("fs.stat", async ({ uri }) => {
+      const info = await stat(inside(uri));
+      return { kind: "file", size: info.size, modifiedMs: Math.floor(info.mtimeMs) };
+    });
+    peer.handle("fs.read", async ({ uri }) => ({
+      content: await readFile(inside(uri), "utf8"),
+      encoding: "utf8",
+    }));
+    peer.handle("fs.write", async ({ uri, content }) => {
+      await writeFile(inside(uri), content);
+      return null;
+    });
+    peer.handle("ui.confirm", () => ({ confirmed: true }));
     peer.handle("terminal.open", ({ cwd }) => {
       const folder = realpathSync(fileURLToPath(cwd));
       if (folder !== root && !folder.startsWith(root + sep)) {
@@ -103,11 +124,14 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     socket.on("close", () => {
       for (const terminal of terminals.values()) terminal.kill();
     });
+    latest = peer;
     void peer.request("initialize", { theme: {} }).catch(() => {});
   });
 
   return {
     url,
+    // What the host asks of the view, such as `lifecycle.saveState`.
+    request: (method, params) => latest.request(method, params),
     close: () => {
       for (const socket of sockets.clients) socket.terminate();
       server.close();

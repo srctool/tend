@@ -52,6 +52,9 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
+      '@srctool/sprout':
+        specifier: https://github.com/srctool/croft/releases/download/v0.8.0/srctool-sprout-0.8.0.tgz
+        version: https://github.com/srctool/croft/releases/download/v0.8.0/srctool-sprout-0.8.0.tgz
       '@srctool/tend-shared':
         specifier: workspace:*
         version: link:../shared
