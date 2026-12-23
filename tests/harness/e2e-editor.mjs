@@ -4,7 +4,7 @@
 // The editor view in a real browser engine against real files: `node tests/harness/e2e-editor.mjs`.
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -13,7 +13,7 @@ import { webkit } from "playwright-core";
 
 import { startHarness } from "./server.mjs";
 
-const project = await mkdtemp(join(tmpdir(), "tend-e2e-"));
+const project = await realpath(await mkdtemp(join(tmpdir(), "tend-e2e-")));
 const a = join(project, "a.dart");
 const b = join(project, "b.txt");
 await writeFile(a, 'void main() {\n  print("hi");\n}\n');
@@ -194,6 +194,15 @@ try {
   await page.keyboard.type("!");
   await save();
   await until(async () => (await content(s)) === "dog\ndog !dogalog\n");
+
+  // FR-13: a changed line is marked, and a click shows what was there.
+  const g = join(project, "g.txt");
+  await writeFile(g, "one\nis\n");
+  await open(g);
+  const mark = page.locator(".pane:last-child .cm-change-changed");
+  await mark.waitFor();
+  await mark.click();
+  assert.equal(await page.locator(".cm-old").innerText(), "was");
 
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
