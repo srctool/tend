@@ -10,9 +10,12 @@ import { en } from "@srctool/tend-shared";
 import { platform } from "./actions/keymap.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
+import { BinaryFile } from "./encoding.js";
 import { fileName, saveAll } from "./save.js";
 import { mirror, Panes, paneKey } from "./split.js";
 import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
+
+const LARGE = 5 * 1024 * 1024;
 
 interface Position {
   anchor: number;
@@ -37,6 +40,7 @@ export interface WorkspaceOptions {
   root: HTMLElement;
   store: DocumentStore;
   confirmDiscard(name: string): Promise<boolean>;
+  openWith(uri: string): void;
   dark: boolean;
 }
 
@@ -91,15 +95,29 @@ export class Workspace {
   async open(uri: string): Promise<boolean> {
     try {
       await this.#options.store.open(uri);
-    } catch {
-      this.report(en.editor.openFailed(fileName(uri)));
+    } catch (error) {
+      if (error instanceof BinaryFile) this.#refuse(uri);
+      else this.report(en.editor.openFailed(fileName(uri)));
       return false;
     }
-    this.report("");
+    this.report(this.#large(uri) ? en.editor.large(fileName(uri)) : "");
     this.layout = openTab(this.layout, uri);
     this.render();
     this.#panes[this.layout.focused]?.view.focus();
     return true;
+  }
+
+  #refuse(uri: string): void {
+    this.report(en.editor.notText(fileName(uri)));
+    const button = element("button", "open-with", this.#status);
+    button.type = "button";
+    button.textContent = en.editor.openWith;
+    button.addEventListener("click", () => this.#options.openWith(uri));
+  }
+
+  /** Over 5 MB a file is read-only and plain, so that it stays usable. */
+  #large(uri: string): boolean {
+    return (this.#options.store.get(uri)?.stamp.size ?? 0) > LARGE;
   }
 
   async close(uri: string, group: number): Promise<void> {
@@ -247,7 +265,12 @@ export class Workspace {
             selection: position
               ? { anchor: at(position.anchor), head: at(position.head) }
               : { anchor: 0 },
-            extensions: editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+            extensions: this.#large(uri)
+              ? [
+                  editorExtensions({ filename: "", dark: this.#dark }),
+                  EditorState.readOnly.of(true),
+                ]
+              : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
           }),
     );
     setDark(pane.view, this.#dark);

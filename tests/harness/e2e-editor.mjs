@@ -76,6 +76,49 @@ try {
   await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
+  // FR-2: a theme change repaints in place; the cursor and the scroll stay.
+  const c = join(project, "c.ts");
+  await writeFile(c, Array.from({ length: 500 }, (_, i) => `const v${i} = ${i};`).join("\n"));
+  await open(c);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("x");
+  const look = () =>
+    page.evaluate(() => {
+      const editor = document.querySelector(".pane:last-child .cm-editor:not([hidden])");
+      const keyword = [...editor.querySelectorAll(".cm-line span")].find(
+        (s) => s.textContent === "const",
+      );
+      return {
+        background: getComputedStyle(editor).backgroundColor,
+        keyword: getComputedStyle(keyword).color,
+        top: editor.querySelector(".cm-scroller").scrollTop,
+        line: editor.querySelector(".cm-activeLine").textContent,
+      };
+    });
+  await until(async () => (await look()).top > 0);
+  const before = await look();
+  harness.notify("theme.changed", { tokens: { "--camo-color-surface": "#101010" } });
+  await until(async () => (await look()).background === "rgb(16, 16, 16)");
+  const after = await look();
+  assert.notEqual(after.keyword, before.keyword);
+  assert.equal(after.top, before.top);
+  assert.equal(after.line, before.line);
+
+  // FR-4: a BOM, CRLF and Latin-1 stay as they were; a binary file is refused.
+  const d = join(project, "d.txt");
+  await writeFile(d, Buffer.from([0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a]));
+  await open(d);
+  await page.keyboard.type("x");
+  await save();
+  await until(async () =>
+    (await readFile(d)).equals(Buffer.from([0x78, 0x63, 0x61, 0x66, 0xe9, 0x0d, 0x0a])),
+  );
+  const e = join(project, "e.bin");
+  await writeFile(e, Buffer.from([0, 1, 2, 0]));
+  assert.equal(await open(e), false);
+  assert.match(await page.getByRole("alert").innerText(), /isn't a text file/);
+  await page.getByRole("button", { name: "Open with…" }).waitFor();
+
   // FR-24: the real key presses reach the actions, Alt and punctuation included.
   if (process.platform === "darwin") {
     const k = join(project, "k.dart");
