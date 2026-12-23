@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// The editor view in a real browser engine against real files: `node tests/harness/e2e-editor.mjs`.
+
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { webkit } from "playwright-core";
+
+import { startHarness } from "./server.mjs";
+
+const project = await mkdtemp(join(tmpdir(), "tend-e2e-"));
+const a = join(project, "a.dart");
+const b = join(project, "b.txt");
+await writeFile(a, 'void main() {\n  print("hi");\n}\n');
+await writeFile(b, "one\r\ntwo\r\n");
+
+const view = fileURLToPath(new URL("../../views/editor/dist", import.meta.url));
+const harness = await startHarness({ view, project });
+const browser = await webkit.launch();
+const page = await browser.newPage();
+const errors = [];
+page.on("pageerror", (error) => errors.push(error.message));
+const open = (path) =>
+  page.evaluate((uri) => globalThis.tendSpike.openFile(uri), pathToFileURL(path).href);
+const save = () => page.keyboard.press("ControlOrMeta+s");
+const content = (path) => readFile(path, "utf8");
+const until = async (check) => {
+  for (let i = 0; i < 50; i++) {
+    if (await check()) return;
+    await page.waitForTimeout(100);
+  }
+  assert.fail(`timed out: ${check}`);
+};
+
+try {
+  await page.goto(harness.url);
+  await page.waitForFunction(() => globalThis.tendSpike);
+
+  assert.equal(await open(b), true);
+  await page.keyboard.type("new ");
+  await save();
+  await until(async () => (await content(b)) === "new one\r\ntwo\r\n");
+
+  await open(a);
+  assert.equal(await page.getByRole("tab").count(), 2);
+  await page.getByRole("button", { name: "Split Editor" }).click();
+  assert.equal(await page.locator(".pane").count(), 2);
+  await page.keyboard.type("// ");
+  await until(async () =>
+    (await page.locator(".cm-content").allInnerTexts()).every((t) => t.startsWith("// void")),
+  );
+  await save();
+  await until(async () => (await content(a)).startsWith("// void main"));
+
+  await page.keyboard.type("mine ");
+  await writeFile(a, "theirs\n");
+  await save();
+  await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
+  assert.equal(await content(a), "theirs\n");
+
+  // The conflicting text is still unsaved; the view is thrown away and brought back.
+  const { state } = await harness.request("lifecycle.saveState");
+  await page.reload();
+  await page.waitForFunction(() => globalThis.tendSpike);
+  await harness.request("lifecycle.restoreState", { state });
+  assert.equal(await page.locator(".pane").count(), 2);
+  assert.equal(await page.getByRole("tab").count(), 3);
+  assert.match((await page.locator(".cm-content").allInnerTexts()).join("|"), /mine .*\|.*mine /s);
+  await page.locator(".pane").last().locator(".cm-content").click();
+  await save();
+  await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
+  assert.equal(await content(a), "theirs\n");
+
+  assert.deepEqual(errors, []);
+  console.log("editor e2e: ok");
+} finally {
+  await browser.close();
+  harness.close();
+  await rm(project, { recursive: true, force: true });
+}

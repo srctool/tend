@@ -1,25 +1,67 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Tend contributors
 
-// M0 spike: no file opening yet (that is M1-1). The measurement script drives `tendSpike`.
-
 import type { EditorView } from "@codemirror/view";
+import { connectView, type Transport, windowTransport } from "@srctool/sprout";
+import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
+import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { type SavedWorkspace, Workspace } from "./workspace.js";
 
-const parent = document.getElementById("editor") as HTMLElement;
-let view: EditorView | undefined;
+// The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
+const host = globalThis as unknown as { tendTransport?: Transport; tendSpike?: unknown };
+const croft = connectView(host.tendTransport ?? windowTransport());
+const root = document.getElementById("editor") as HTMLElement;
 
+let workspace: Workspace | undefined;
+const ready = croft.ready.then(({ theme }) => {
+  applyTheme(document.documentElement, theme);
+  workspace = new Workspace({
+    root,
+    store: new DocumentStore(croft as unknown as FsClient),
+    dark: isDark(theme),
+    confirmDiscard: async (name) => {
+      const { confirmed } = await croft.request("ui.confirm", {
+        title: en.editor.discardTitle,
+        message: en.editor.discard(name),
+        confirmLabel: en.editor.discardButton,
+        destructive: true,
+      });
+      return confirmed;
+    },
+  });
+  return workspace;
+});
+
+croft.onNotification("theme.changed", (params) => {
+  const { tokens } = params as { tokens: Record<string, string> };
+  applyTheme(document.documentElement, tokens);
+  workspace?.setDark(isDark(tokens));
+});
+croft.handle("lifecycle.saveState", async () => ({
+  state: (await ready).save() as unknown as Record<string, never>,
+}));
+croft.handle("lifecycle.restoreState", async (params) => {
+  const { state } = params as { state: SavedWorkspace | null };
+  if (state?.layout) await (await ready).restore(state);
+  return null;
+});
+
+// The measurement script and the dev harness drive this; neither runs inside Croft.
+let measured: EditorView | undefined;
 const spike = {
   open(doc: string, opts: EditorOptions): EditorView {
-    view?.destroy();
-    view = createEditor(parent, doc, opts);
-    return view;
+    measured?.destroy();
+    root.replaceChildren();
+    measured = createEditor(root, doc, opts);
+    return measured;
   },
   setDark(dark: boolean): void {
-    if (view) setDark(view, dark);
+    if (measured) setDark(measured, dark);
   },
+  openFile: async (uri: string) => (await ready).open(uri),
 };
 
 export type Spike = typeof spike;
-(globalThis as unknown as { tendSpike: Spike }).tendSpike = spike;
+host.tendSpike = spike;

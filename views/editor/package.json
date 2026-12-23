@@ -16,6 +16,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
     "@lezer/highlight": "^1.2.5",
+    "@srctool/sprout": "https://github.com/srctool/croft/releases/download/v0.8.0/srctool-sprout-0.8.0.tgz",
     "@srctool/tend-shared": "workspace:*"
   },
   "devDependencies": {
