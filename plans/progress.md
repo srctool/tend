@@ -12,6 +12,7 @@
 - 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
 - 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
 - 2026-12-23 M1-5 (#14) built: reload, conflict bar, deleted files.
+- 2026-12-23 M1-3 (#16) built: find, replace, go to line, ⌥⇧click carets.
 - 2026-12-23 M1-6 (#17) built: text opener, opens at a line.
 
 ## Rulings
@@ -39,5 +40,6 @@
 - Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
 - Ruling: Compare shows the unsaved text against the disk's in place (`@codemirror/merge`), not side by side — one editor, no second buffer — cost if wrong: a split diff later.
 - Ruling: a file that can no longer be read counts as deleted — the host gives one error for either — cost if wrong: a permission change reads as a deletion; the text is kept.
+- Ruling: find and replace are CodeMirror's own panel, with its English labels, not strings from `en.ts` — it already has regex, case, whole word and keyboard use — cost if wrong: pass `EditorState.phrases` or write the bar.
 - Ruling: a line reaches the opener as `?line=&column=` on the URI — Croft defines no form for it — cost if wrong: change `targetOf`.
 - Ruling: the opener is `patterns = ["*"]`, `rank = -5` — below a specialised sprout's default, above Graft's views; Croft does not read openers yet (L2-5) — cost if wrong: edit `sprout.toml` when `sprout validate` covers it (M1-13).
