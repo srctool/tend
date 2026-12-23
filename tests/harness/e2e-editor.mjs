@@ -141,6 +141,21 @@ try {
     await until(async () => (await text()).startsWith("/* go */(one);"));
   }
 
+  // FR-6: the host hands a file over, with the line to show.
+  const o = join(project, "o.txt");
+  await writeFile(o, "one\ntwo\nthree\n");
+  assert.deepEqual(
+    await harness.request("openers.handle", {
+      uris: [`${pathToFileURL(o).href}?line=2&column=2`],
+      openerId: "text",
+      reason: "open",
+    }),
+    { handled: true },
+  );
+  await page.keyboard.type("!");
+  await save();
+  await until(async () => (await content(o)) === "one\nt!wo\nthree\n");
+
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
 } finally {

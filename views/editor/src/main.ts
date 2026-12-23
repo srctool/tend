@@ -7,6 +7,7 @@ import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { handleOpen } from "./opener.js";
 import { type SavedWorkspace, Workspace } from "./workspace.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
@@ -39,6 +40,10 @@ croft.onNotification("theme.changed", (params) => {
   const { tokens } = params as { tokens: Record<string, string> };
   applyTheme(document.documentElement, tokens);
   workspace?.setDark(isDark(tokens));
+});
+croft.handle("openers.handle", async (params) => {
+  const { uris } = params as { uris: string[] };
+  return handleOpen(await ready, uris);
 });
 croft.handle("lifecycle.saveState", async () => ({
   state: (await ready).save() as unknown as Record<string, never>,
