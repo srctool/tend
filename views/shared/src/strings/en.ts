@@ -9,6 +9,7 @@ export const en = {
     unsaved: "unsaved",
     split: "Split Editor",
     goToLine: "Line[:column]",
+    changes: { added: "Added", changed: "Changed", removed: "Removed" },
     discardTitle: "Unsaved changes",
     discardButton: "Discard",
     discard: (name: string) => `Discard the unsaved changes to ${name}?`,
