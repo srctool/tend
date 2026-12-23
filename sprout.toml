@@ -36,3 +36,12 @@ entry = "views/terminal/dist/index.html"
 
 [workbench]
 layout = ["main:editor", "bottom:terminal"]
+
+# Ranked low, so that a specialised sprout wins for the files it knows (FR-6).
+[[contributes.openers]]
+id = "text"
+part = "editor"
+view = "editor"
+patterns = ["*"]
+rank = -5
+access = "edit"
