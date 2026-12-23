@@ -60,7 +60,7 @@ try {
   await page.keyboard.type("mine ");
   await writeFile(a, "theirs\n");
   await save();
-  await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
+  await until(async () => (await page.locator(".status").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
   // The conflicting text is still unsaved; the view is thrown away and brought back.
@@ -73,7 +73,7 @@ try {
   assert.match((await page.locator(".cm-content").allInnerTexts()).join("|"), /mine .*\|.*mine /s);
   await page.locator(".pane").last().locator(".cm-content").click();
   await save();
-  await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
+  await until(async () => (await page.locator(".status").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
   // FR-2: a theme change repaints in place; the cursor and the scroll stay.
@@ -116,7 +116,7 @@ try {
   const e = join(project, "e.bin");
   await writeFile(e, Buffer.from([0, 1, 2, 0]));
   assert.equal(await open(e), false);
-  assert.match(await page.getByRole("alert").innerText(), /isn't a text file/);
+  assert.match(await page.locator(".status").innerText(), /isn't a text file/);
   await page.getByRole("button", { name: "Open with…" }).waitFor();
 
   // FR-24: the real key presses reach the actions, Alt and punctuation included.
@@ -141,6 +141,27 @@ try {
     await until(async () => (await text()).startsWith("/* go */(one);"));
   }
 
+  // AC-2: an unmodified file reloads by itself; a modified one shows the conflict bar.
+  const w = join(project, "w.txt");
+  await writeFile(w, "first\n");
+  await open(w);
+  const shown = () => page.locator(".pane:last-child .cm-content").innerText();
+  await writeFile(w, "second\n");
+  await until(async () => (await shown()).startsWith("second"));
+  await page.locator(".pane:last-child .cm-content").click();
+  await page.keyboard.press("ControlOrMeta+ArrowUp");
+  await page.keyboard.type("mine ");
+  await writeFile(w, "third\n");
+  const bar = page.locator(".pane:last-child .conflict");
+  await bar.waitFor();
+  await bar.getByRole("button", { name: "Compare" }).click();
+  await until(async () => (await shown()).includes("third"));
+  await bar.getByRole("button", { name: "Keep mine" }).click();
+  await save();
+  await until(async () => (await content(w)) === "mine second\n");
+  await rm(w);
+  await until(async () => (await bar.innerText()).includes("deleted on disk"));
+  assert.match(await shown(), /mine second/);
   // FR-6: the host hands a file over, with the line to show.
   const o = join(project, "o.txt");
   await writeFile(o, "one\ntwo\nthree\n");
