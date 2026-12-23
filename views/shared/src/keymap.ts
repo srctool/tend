@@ -23,6 +23,9 @@ export const KEYMAP = [
   { id: "moveLineDown", mac: "Alt-Shift-ArrowDown", other: "Alt-Shift-ArrowDown" },
   { id: "addNextOccurrence", mac: "Ctrl-g", other: "Alt-j" },
   { id: "addAllOccurrences", mac: "Ctrl-Cmd-g", other: "Ctrl-Alt-Shift-j" },
+  { id: "find", mac: "Cmd-f", other: "Ctrl-f" },
+  { id: "replace", mac: "Cmd-r", other: "Ctrl-r" },
+  { id: "goToLine", mac: "Cmd-l", other: "Ctrl-g" },
   { id: "redo", mac: "Cmd-Shift-z", other: "Ctrl-Shift-z" },
   { id: "saveAll", mac: "Cmd-s", other: "Ctrl-s" },
 ] as const satisfies readonly Binding[];
