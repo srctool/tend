@@ -1,0 +1,38 @@
+# Tend's manifest. Reference: Croft's Plugin Model; Tend's essentials in the vault, 05 - Development.
+id = "srctool.tend"
+name = "Tend"
+version = "0.1.0"
+api = "^0.8"
+license = "MPL-2.0"
+icon = "icon.svg"
+
+[updates]
+source = "github:srctool/tend"
+
+[[parts]]
+id = "editor"
+required = true
+memory = { views = "60MB" }
+permissions = { fs = { read = ["project"], write = ["project"] } }
+
+[[parts]]
+id = "terminal"
+memory = { views = "40MB" }
+permissions = { terminal = true }
+
+[[contributes.views]]
+id = "editor"
+part = "editor"
+area = "main"
+title = "Tend"
+entry = "views/editor/dist/index.html"
+
+[[contributes.views]]
+id = "terminal"
+part = "terminal"
+area = "bottom"
+title = "Terminal"
+entry = "views/terminal/dist/index.html"
+
+[workbench]
+layout = ["main:editor", "bottom:terminal"]

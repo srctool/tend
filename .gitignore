@@ -1,1 +1,21 @@
 .worktree/
+
+# Personal agent settings (contain local paths)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Node
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Built sprouts and `sprout dev` storage
+*.sprout
+.croft-dev/
+
+# OS
+.DS_Store
+
+# `tests/fixtures/gen/` holds generators, which are sources; large outputs are never committed
+tests/fixtures/large/

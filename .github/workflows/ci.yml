@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: [main, develop, "milestone/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome ci .
+      - run: pnpm -r build
+      - run: pnpm -r test
+
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every commit is signed off
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=""
+          for sha in $(git log --no-merges --format=%H "origin/$BASE_REF..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" | grep -q '^Signed-off-by: ' || missing="$missing $sha"
+          done
+          if [ -n "$missing" ]; then echo "Commits without Signed-off-by:$missing"; exit 1; fi
