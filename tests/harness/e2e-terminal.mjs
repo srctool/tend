@@ -67,6 +67,24 @@ try {
   await page.getByRole("button", { name: /^Kill / }).click();
   await page.getByText("No terminals.").waitFor();
 
+  // FR-9: an agent's run is a tab of its own, with its output, input and exit code.
+  const call = async (tool, input) => (await harness.request("mcp.call", { tool, input })).output;
+  const { runId, tab: named } = await call("run", {
+    command: 'read line; echo "got $line"; false',
+    name: "agent",
+  });
+  assert.equal(named, "agent");
+  await tab("agent").waitFor();
+  await call("input", { runId, text: "r\r" });
+  await until(async () => (await call("output", { runId })).running === false);
+  const done = await call("output", { runId });
+  assert.match(done.text, /got r/);
+  assert.equal(done.exitCode, 1);
+
+  const sleeper = await call("run", { command: "sleep 60" });
+  await call("stop", { runId: sleeper.runId });
+  assert.equal((await call("output", { runId: sleeper.runId })).running, false);
+
   assert.deepEqual(errors, []);
   console.log("terminal e2e: ok");
 } finally {

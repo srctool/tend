@@ -4,12 +4,13 @@
 // The terminal panel: tabs over the host's PTY (FR-7, FR-8).
 
 import { connectView, type Transport, windowTransport } from "@srctool/sprout";
-import { applyTheme, en, FALLBACK, isDark } from "@srctool/tend-shared";
+import { applyTheme, en, FALLBACK, isDark, Runs } from "@srctool/tend-shared";
 
 import "@xterm/xterm/css/xterm.css";
 
 import { Panel } from "./panel.js";
 import { connectTerminals } from "./session.js";
+import { commandLine, runTools } from "./tools.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
 const host = globalThis as unknown as { tendTransport?: Transport; tendSpike?: unknown };
@@ -25,6 +26,26 @@ function colors(tokens: Record<string, string>) {
     cursor: pick("--camo-color-primary"),
   };
 }
+
+let ready: (panel: Panel) => void;
+const whenReady = new Promise<Panel>((resolve) => {
+  ready = resolve;
+});
+
+const callTool = runTools({
+  runs: new Runs(async (command, opts, events) =>
+    (await whenReady).run(commandLine(command, opts.env), opts, events),
+  ),
+  roots: async () => {
+    const { project } = await croft.request("projects.active");
+    if (!project) return [];
+    return (await croft.request("projects.roots", { projectId: project.id })).roots;
+  },
+});
+croft.handle("mcp.call", async (params) => {
+  const { tool, input } = params as { tool: string; input: unknown };
+  return { output: (await callTool(tool, input)) as never };
+});
 
 async function start(): Promise<void> {
   const { theme } = await croft.ready;
@@ -44,6 +65,7 @@ async function start(): Promise<void> {
   if (roots.length === 0) return void parent.append(en.terminal.noFolder);
 
   panel = new Panel(parent, terminals, roots, colors(current));
+  ready(panel);
   host.tendSpike = await panel.add();
 }
 

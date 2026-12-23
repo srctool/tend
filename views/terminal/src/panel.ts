@@ -3,7 +3,7 @@
 
 // T2: the terminal panel. One xterm.js per tab; only the active one is on screen.
 
-import { en } from "@srctool/tend-shared";
+import { en, type RunEvents, type RunOptions, type RunProcess } from "@srctool/tend-shared";
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 
@@ -24,6 +24,8 @@ interface Screen {
   fit: FitAddon;
   host: HTMLElement;
   session?: Session;
+  /** Set for an agent's run, to tell it when the tab goes. */
+  run?: RunEvents;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -88,9 +90,42 @@ export class Panel {
   async add(): Promise<{ term: Terminal; session: Session } | undefined> {
     const root = this.#folder.value || this.#roots[0];
     if (!root) return;
+    try {
+      return await this.#start(root);
+    } catch {
+      this.#status.textContent = en.terminal.failed;
+      return undefined;
+    }
+  }
+
+  /** An agent's run: an ordinary tab (TD-2) with `line` typed into it. */
+  async run(line: string, opts: RunOptions, events: RunEvents): Promise<RunProcess> {
+    const started = await this.#start(opts.cwd, opts.name, events);
+    if (!started) throw new Error("the terminal was closed while it was starting");
+    const { session } = started;
+    await session.write(line);
+    let ended = false;
+    return {
+      write: (text) => session.write(text),
+      async stop() {
+        if (ended) return;
+        ended = true;
+        await session.end().catch(() => {});
+        // The host need not report the end of a terminal it was asked to close.
+        setTimeout(() => events.exit(), 1000);
+      },
+    };
+  }
+
+  async #start(
+    root: string,
+    name?: string,
+    run?: RunEvents,
+  ): Promise<{ term: Terminal; session: Session } | undefined> {
     this.#status.textContent = "";
     this.#state = addTab(this.#state, root);
     const id = this.#state.active as number;
+    if (name) this.#state = renameTab(this.#state, id, name);
     const host = element("div", "screen", this.#body);
     const term = new Terminal({
       fontSize: 13,
@@ -100,24 +135,32 @@ export class Panel {
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
-    const screen: Screen = { term, fit, host };
+    const screen: Screen = { term, fit, host, ...(run ? { run } : {}) };
     this.#screens.set(id, screen);
     this.#render();
     term.open(host);
     fit.fit();
     let session: Session;
     try {
-      session = await this.#hub.open(term, root, (code) => {
-        this.#state = exitTab(this.#state, id, code);
-        this.#render();
-      });
-    } catch {
+      session = await this.#hub.open(
+        term,
+        root,
+        (code) => {
+          this.#state = exitTab(this.#state, id, code);
+          this.#render();
+          run?.exit(code);
+        },
+        run?.data,
+      );
+    } catch (error) {
       this.kill(id);
-      this.#status.textContent = en.terminal.failed;
-      return;
+      throw error;
     }
     // Killed while the shell was starting.
-    if (!this.#screens.has(id)) return void session.dispose();
+    if (!this.#screens.has(id)) {
+      session.dispose();
+      return undefined;
+    }
     screen.session = session;
     term.onResize(({ cols, rows }) => session.resize(cols, rows));
     this.#focus();
@@ -130,6 +173,7 @@ export class Panel {
     screen?.session?.dispose();
     screen?.term.dispose();
     screen?.host.remove();
+    screen?.run?.exit();
     this.#state = removeTab(this.#state, id);
     this.#render();
     this.#focus();

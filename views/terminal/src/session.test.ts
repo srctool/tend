@@ -141,3 +141,14 @@ test("FR-7 output that is not drawn stays bounded", async () => {
   assert.ok((f.writes[0]?.length ?? 0) <= QUEUE_LIMIT);
   assert.ok(f.writes[0]?.endsWith("end"));
 });
+
+test("FR-9 a run hears all its output, also from before the open reply", async () => {
+  const f = fakes();
+  const heard: string[] = [];
+  const pending = f.hub.open(f.term, "file:///project", undefined, (data) => heard.push(data));
+  f.emit("terminal.data", { terminalId: "t1", data: "a" });
+  f.opened();
+  await pending;
+  f.emit("terminal.data", { terminalId: "t1", data: "b" });
+  assert.deepEqual(heard, ["a", "b"]);
+});
