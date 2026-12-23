@@ -11,7 +11,7 @@ import { EditorSelection, EditorState, type StateCommand } from "@codemirror/sta
 import { KEYMAP } from "@srctool/tend-shared";
 
 import { languageFor } from "../language.js";
-import { commands } from "./keymap.js";
+import { commands, viewCommands } from "./keymap.js";
 import { selectionSteps } from "./selection.js";
 
 function parse(marked: string, file = "a.dart"): EditorState {
@@ -120,7 +120,7 @@ test("FR-24 every row has one key per platform", () => {
     assert.equal(new Set(KEYMAP.map((b) => b[on])).size, KEYMAP.length, on);
   }
   assert.deepEqual(
-    Object.keys(commands).sort(),
+    Object.keys({ ...commands, ...viewCommands }).sort(),
     KEYMAP.map((b) => b.id)
       .filter((id) => id !== "saveAll")
       .sort(),

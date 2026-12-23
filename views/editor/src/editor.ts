@@ -15,6 +15,7 @@ import {
 } from "@codemirror/view";
 
 import { editorKeymap, platform } from "./actions/keymap.js";
+import { searchSupport } from "./actions/search.js";
 import { languageFor } from "./language.js";
 import { croftTheme } from "./theme.js";
 
@@ -35,6 +36,7 @@ export function editorExtensions(opts: EditorOptions): Extension[] {
     bracketMatching(),
     highlightSelectionMatches(),
     EditorState.allowMultipleSelections.of(true),
+    searchSupport,
     editorKeymap(platform()),
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
     languageFor(opts.filename),
