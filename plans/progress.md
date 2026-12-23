@@ -6,6 +6,7 @@
 - 2026-12-22 PR #6 (M0-1 to M0-3) squash-merged into `milestone/m0` as 4da1a00, CI green.
 - 2026-12-22 M0-4 done: every navigation request answered in all four languages; results in `M0-results.md`. M1 planned in `M1.md`.
 - 2026-12-22 PR #7 (M0-4) squash-merged into `milestone/m0` as 27b1886, CI green. M0 done.
+- 2026-12-23 M2 planned in `M2.md` (1.0 is M1 then M2); issues for M1 and M2 on board #14 in Todo.
 
 ## Rulings
 
