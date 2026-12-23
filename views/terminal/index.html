@@ -5,6 +5,21 @@
     <title>Tend terminal</title>
     <style>
       html, body, #terminal { margin: 0; height: 100%; overflow: hidden; }
+      body { background: var(--camo-color-surface); color: var(--camo-color-on-surface);
+        font: 13px system-ui, sans-serif; }
+      #terminal { display: flex; flex-direction: column; }
+      button, select, input { font: inherit; color: inherit; background: none; border: 0; }
+      .bar { display: flex; gap: 4px; align-items: center; padding: 2px 4px; }
+      .tabs { display: flex; flex: 1; overflow-x: auto; }
+      .tab { display: flex; white-space: nowrap; border-bottom: 2px solid transparent; }
+      .tab.active { border-bottom-color: var(--camo-color-primary); }
+      .tab input { border: 1px solid var(--camo-color-primary); }
+      .exit.failed::before { content: " \25CF"; color: var(--camo-color-error, #e06c75); }
+      .status:empty, [hidden] { display: none; }
+      .status { padding: 2px 8px; }
+      .screens { flex: 1; min-height: 0; position: relative; }
+      .screen { position: absolute; inset: 0; }
+      .empty { padding: 8px; }
     </style>
   </head>
   <body>

@@ -4,7 +4,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { connectTerminals, type TerminalClient, type TerminalLike } from "./session.js";
+import {
+  connectTerminals,
+  QUEUE_LIMIT,
+  type TerminalClient,
+  type TerminalLike,
+} from "./session.js";
 
 function fakes() {
   const calls: Array<[string, unknown]> = [];
@@ -46,7 +51,7 @@ function fakes() {
       for (const flush of frames.splice(0)) flush();
     },
     type: (data: string) => type(data),
-    opened: () => answerOpen({ terminalId: "t1" }),
+    opened: (terminalId = "t1") => answerOpen({ terminalId }),
     emit: (method: string, params: unknown) => handlers.get(method)?.(params),
   };
 }
@@ -99,4 +104,40 @@ test("FR-7 exit flushes pending output, then shows the code", async () => {
   assert.deepEqual(f.writes, ["bye", "\r\n[process exited with code 3]\r\n"]);
   f.frame();
   assert.equal(f.writes.length, 2);
+});
+
+test("FR-7 several terminals do not cross", async () => {
+  const f = fakes();
+  const other: string[] = [];
+  const first = f.hub.open(f.term, "file:///a");
+  f.opened("t1");
+  await first;
+  const exits: unknown[] = [];
+  const second = f.hub.open(
+    { ...f.term, write: (data) => void other.push(data) },
+    "file:///b",
+    (code) => exits.push(code),
+  );
+  f.opened("t2");
+  await second;
+  f.emit("terminal.data", { terminalId: "t2", data: "two" });
+  f.emit("terminal.data", { terminalId: "t1", data: "one" });
+  f.frame();
+  f.emit("terminal.exit", { terminalId: "t2", code: 1 });
+  assert.deepEqual(f.writes, ["one"]);
+  assert.equal(other[0], "two");
+  assert.deepEqual(exits, [1]);
+});
+
+test("FR-7 output that is not drawn stays bounded", async () => {
+  const f = fakes();
+  const pending = f.hub.open(f.term, "file:///project");
+  f.opened();
+  await pending;
+  const chunk = "x".repeat(QUEUE_LIMIT / 4);
+  for (let i = 0; i < 20; i++) f.emit("terminal.data", { terminalId: "t1", data: chunk });
+  f.emit("terminal.data", { terminalId: "t1", data: "end" });
+  f.frame();
+  assert.ok((f.writes[0]?.length ?? 0) <= QUEUE_LIMIT);
+  assert.ok(f.writes[0]?.endsWith("end"));
 });
