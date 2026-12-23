@@ -81,9 +81,18 @@ try {
   assert.match(done.text, /got r/);
   assert.equal(done.exitCode, 1);
 
-  const sleeper = await call("run", { command: "sleep 60" });
+  const sleeper = await call("run", { command: "sleep 60", name: "sleeper" });
   await call("stop", { runId: sleeper.runId });
   assert.equal((await call("output", { runId: sleeper.runId })).running, false);
+
+  // FR-10: the bar marks an agent's tab, and its Stop ends the run.
+  const waiting = await call("run", { command: "sleep 60", name: "served" });
+  const bar = page.locator(".agent");
+  assert.match(await bar.innerText(), /Started by an agent/);
+  await bar.getByRole("button", { name: "Stop" }).click();
+  await until(async () => (await call("output", { runId: waiting.runId })).running === false);
+  await page.getByRole("button", { name: "New Terminal", exact: true }).click();
+  await until(async () => (await bar.count()) === 0);
 
   assert.deepEqual(errors, []);
   console.log("terminal e2e: ok");

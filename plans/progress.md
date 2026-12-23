@@ -18,6 +18,7 @@
 - 2026-12-23 M1-8 (#19) built: run registry with stable offsets.
 - 2026-12-24 M1-12 (#23) built: gutter marks from `scm`, old lines on click.
 - 2026-12-24 M1-9 (#20) built: run tools.
+- 2026-12-24 M1-10 (#21) built: agent bar with Stop. Chat names and the mirror tab (FR-11) are blocked on Croft.
 
 ## Rulings
 
@@ -55,3 +56,4 @@
 - Ruling: `scm` methods and shapes are Graft's (`protocol/methods.ts`); Croft has no schema for the interface yet — cost if wrong: change `scm.ts`.
 - Ruling: a run types `command; exit` into a new terminal (env as `export`), because `terminal.open` takes neither — POSIX shells only; a multi-line command that reads input can swallow its later lines — cost if wrong: Croft adds `command` and `env` to `terminal.open`.
 - Ruling: `tend_stop` closes the terminal and answers without an exit code when the host reports none — cost if wrong: none.
+- Ruling: the bar says "Started by an agent", not "Farmhand", and a tab is named by `name` or the command — `mcp.call` names no caller and no chat — cost if wrong: one string, once Croft passes them.
