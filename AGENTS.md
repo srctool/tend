@@ -68,6 +68,7 @@ TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
 | `pnpm test` | unit tests |
 | `pnpm check` | everything CI runs: Biome, build, tests |
 | `pnpm e2e:editor` | the editor in WebKit against real files (WebKit installed) |
+| `pnpm e2e:terminal` | the terminal panel in WebKit over a real PTY |
 | `pnpm format` | format with Biome |
 | `pnpm perf:editor`, `pnpm perf:terminal` | M0 measurements in WebKit and Chrome (need both installed) |
 

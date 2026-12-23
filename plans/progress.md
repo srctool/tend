@@ -14,6 +14,7 @@
 - 2026-12-23 M1-5 (#14) built: reload, conflict bar, deleted files.
 - 2026-12-23 M1-3 (#16) built: find, replace, go to line, ⌥⇧click carets.
 - 2026-12-23 M1-6 (#17) built: text opener, opens at a line.
+- 2026-12-23 M1-7 (#18) built: terminal tabs, rename, kill, bounded queue.
 
 ## Rulings
 
@@ -43,3 +44,6 @@
 - Ruling: find and replace are CodeMirror's own panel, with its English labels, not strings from `en.ts` — it already has regex, case, whole word and keyboard use — cost if wrong: pass `EditorState.phrases` or write the bar.
 - Ruling: a line reaches the opener as `?line=&column=` on the URI — Croft defines no form for it — cost if wrong: change `targetOf`.
 - Ruling: the opener is `patterns = ["*"]`, `rank = -5` — below a specialised sprout's default, above Graft's views; Croft does not read openers yet (L2-5) — cost if wrong: edit `sprout.toml` when `sprout validate` covers it (M1-13).
+- Ruling: terminals use the host's default shell until the Shell setting exists (M1-13) — cost if wrong: none; `terminal.open` takes `shell`.
+- Ruling: a terminal that is not being drawn queues at most 1 MB and drops the oldest output — cost if wrong: raise `QUEUE_LIMIT`.
+- Ruling: xterm.js screen-reader mode is always on (04 - Accessibility) — NFR-3 passes at 10 MB/s; under unlimited output in WebKit echo rises from 67 to 266 ms and the longest gap to 110 ms — cost if wrong: make it a setting (M1-13).

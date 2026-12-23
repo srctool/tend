@@ -27,4 +27,15 @@ export const en = {
     saveConflict: (name: string) =>
       `${name} changed on disk since it was opened, so it wasn't saved.`,
   },
+  terminal: {
+    newTerminal: "New Terminal",
+    folder: "Folder for new terminals",
+    none: "No terminals.",
+    kill: (name: string) => `Kill ${name}`,
+    rename: "Name of the terminal",
+    exited: (code?: number) => (code === undefined ? "exited" : `exited ${code}`),
+    noProject: "No project is open.",
+    noFolder: "This project has no folder.",
+    failed: "The shell did not start. Check Settings › Terminal.",
+  },
 } as const;
