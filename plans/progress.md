@@ -5,6 +5,7 @@
 - 2026-12-22 `srctool/tend`, board #14 and M0 issues created: #1 (parent), #2 M0-1, #3 M0-2, #4 M0-3, #5 M0-4.
 - 2026-12-22 PR #6 (M0-1 to M0-3) squash-merged into `milestone/m0` as 4da1a00, CI green.
 - 2026-12-22 M0-4 done: every navigation request answered in all four languages; results in `M0-results.md`. M1 planned in `M1.md`.
+- 2026-12-22 PR #7 (M0-4) squash-merged into `milestone/m0` as 27b1886, CI green. M0 done.
 
 ## Rulings
 
@@ -18,3 +19,5 @@
 - Ruling: the SDK comes from Croft's v0.8.0 release tarball and `sprout.toml` asks `api = "^0.8"` — the newest release — cost if wrong: version bump.
 - Ruling: Dart, Kotlin, Swift and Objective-C use CodeMirror's built-in (stream) highlighters in 1.0, changing FR-2 and TD-4 — Wiki agreed 2026-12-22; no official Lezer grammar exists — cost if wrong: swap the grammars later, in Tend and in Graft's diffs.
 - Ruling: task PRs are squash-merged into the milestone branch on green CI without asking (autopilot) — Wiki, 2026-12-22 — cost if wrong: a revert on the milestone branch.
+- Ruling: Tend downloads JetBrains' Kotlin server on demand, only after the user accepts its licence — Wiki, 2026-12-23; the server is partly closed source — cost if wrong: swap the server behind the same download step.
+- Ruling: hand checks are done by Wiki on the GitHub release build, so no work waits for them — Wiki, 2026-12-23 — cost if wrong: a fault found later, at release.
