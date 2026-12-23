@@ -10,6 +10,7 @@
 - 2026-12-23 `milestone/m1` cut from `develop`. M1-1 (#11) built: document store, tabs, split, save.
 - 2026-12-23 M1-1 squash-merged as 917fe17 (PR #38). M1-2 (#12) built: Lezer and stream grammars, theme change in place.
 - 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
+- 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
 
 ## Rulings
 
@@ -32,3 +33,5 @@
 - Ruling: a file that is not valid UTF-8 and has no BOM is read as Latin-1, byte for byte — nothing is lost on save — cost if wrong: another 8-bit encoding shows the wrong letters until detection is added.
 - Ruling: mixed line endings keep each `\r` as a character in the line — unchanged bytes must stay unchanged — cost if wrong: a visible mark at the end of some lines.
 - Ruling: the 5 MB large-file mode of 04 - UI Specification is built with M1-4 (no task named it), without the loading progress — cost if wrong: a progress bar later.
+- Ruling: Extend Selection steps through word, syntax node, bracket pair, lines and file — the four main languages have no syntax tree — cost if wrong: the steps differ a little from IntelliJ until M2.
+- Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
