@@ -4,7 +4,13 @@
 // Each pane keeps its own editor state per file (cursor, scroll, undo). What is typed in
 // one is applied to the others, outside their undo history.
 
-import { Annotation, type EditorState, Transaction, type TransactionSpec } from "@codemirror/state";
+import {
+  Annotation,
+  type EditorState,
+  type Text,
+  Transaction,
+  type TransactionSpec,
+} from "@codemirror/state";
 
 export const fromOtherPane = Annotation.define<boolean>();
 
@@ -13,6 +19,22 @@ export function mirror(tr: Transaction): TransactionSpec | undefined {
   if (!tr.docChanged || tr.annotation(fromOtherPane)) return undefined;
   return {
     changes: tr.changes,
+    annotations: [fromOtherPane.of(true), Transaction.addToHistory.of(false)],
+  };
+}
+
+/** The one change that turns `before` into `after`, so cursors outside it stay put. */
+export function replaceWith(before: Text, after: Text): TransactionSpec {
+  const a = before.toString();
+  const b = after.toString();
+  let from = 0;
+  while (from < a.length && a[from] === b[from]) from++;
+  let end = 0;
+  while (end < a.length - from && end < b.length - from && a.at(-1 - end) === b.at(-1 - end)) {
+    end++;
+  }
+  return {
+    changes: { from, to: a.length - end, insert: after.slice(from, b.length - end) },
     annotations: [fromOtherPane.of(true), Transaction.addToHistory.of(false)],
   };
 }

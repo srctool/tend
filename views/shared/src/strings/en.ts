@@ -18,6 +18,11 @@ export const en = {
     saveEncoding: (name: string, encoding: string) =>
       `${name} has characters ${encoding} can't hold, so it wasn't saved.`,
     large: (name: string) => `${name} is over 5 MB: read-only, without highlighting.`,
+    changed: (name: string) => `${name} changed on disk.`,
+    deleted: (name: string) => `${name} was deleted on disk. Save to restore it.`,
+    keepMine: "Keep mine",
+    loadTheirs: "Load theirs",
+    compare: "Compare",
     saveConflict: (name: string) =>
       `${name} changed on disk since it was opened, so it wasn't saved.`,
   },

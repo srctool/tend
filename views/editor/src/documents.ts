@@ -33,7 +33,13 @@ export interface Doc {
   stamp: Stamp;
   /** As the file had it; CodeMirror's `Text` has no encoding or line endings of its own. */
   meta: TextMeta;
+  /** What is on disk now, while it and the unsaved edits disagree. */
+  theirs?: { text: Text; stamp: Stamp; meta: TextMeta };
+  /** The file is gone; saving writes it again. */
+  deleted?: boolean;
 }
+
+export type ExternalChange = "same" | "reload" | "conflict" | "deleted";
 
 export class SaveConflict extends Error {
   readonly code = "tend-editor-save-conflict";
@@ -100,7 +106,7 @@ export class DocumentStore {
 
   dirty(uri: string): boolean {
     const doc = this.#docs.get(uri);
-    return doc !== undefined && !doc.text.eq(doc.saved);
+    return doc !== undefined && (doc.deleted === true || !doc.text.eq(doc.saved));
   }
 
   unsaved(): Unsaved[] {
@@ -119,24 +125,85 @@ export class DocumentStore {
 
   /** Saves one after another for a file, so an older text never lands on a newer one. */
   save(uri: string): Promise<void> {
-    const next = (this.#saving.get(uri) ?? Promise.resolve())
-      .catch(() => {})
-      .then(() => this.#write(uri));
-    this.#saving.set(uri, next);
+    return this.#queue(uri, () => this.#write(uri));
+  }
+
+  /** Queued behind saves, so that our own write is never mistaken for someone else's. */
+  onExternalChange(uri: string): Promise<ExternalChange> {
+    return this.#queue(uri, () => this.#compare(uri));
+  }
+
+  #queue<T>(uri: string, task: () => Promise<T>): Promise<T> {
+    const next = (this.#saving.get(uri) ?? Promise.resolve()).catch(() => {}).then(task);
+    const settled = () => {};
+    this.#saving.set(uri, next.then(settled, settled));
     return next;
+  }
+
+  async #compare(uri: string): Promise<ExternalChange> {
+    const doc = this.#docs.get(uri);
+    if (!doc) return "same";
+    let stamp: Stamp;
+    let content: string;
+    try {
+      const { size, modifiedMs } = await this.#client.request("fs.stat", { uri });
+      stamp = { size, modifiedMs };
+      ({ content } = await this.#client.request("fs.read", { uri, encoding: "base64" }));
+    } catch {
+      doc.deleted = true;
+      delete doc.theirs;
+      return "deleted";
+    }
+    const { text, ...meta } = decode(fromBase64(content));
+    const wasDeleted = doc.deleted;
+    delete doc.deleted;
+    if (text.eq(doc.saved) && !wasDeleted) {
+      doc.stamp = stamp;
+      delete doc.theirs;
+      return "same";
+    }
+    // Read before `dirty`: what was typed while the file was being read counts.
+    if (!this.dirty(uri) || text.eq(doc.text)) {
+      const same = text.eq(doc.text);
+      Object.assign(doc, { text, saved: text, stamp, meta });
+      delete doc.theirs;
+      return same ? "same" : "reload";
+    }
+    doc.theirs = { text, stamp, meta };
+    return "conflict";
+  }
+
+  /** The unsaved edits win: the next save writes over what is on disk. */
+  keepMine(uri: string): void {
+    const doc = this.#docs.get(uri);
+    if (!doc?.theirs) return;
+    doc.stamp = doc.theirs.stamp;
+    doc.saved = doc.theirs.text;
+    delete doc.theirs;
+  }
+
+  loadTheirs(uri: string): void {
+    const doc = this.#docs.get(uri);
+    if (!doc?.theirs) return;
+    const { text, stamp, meta } = doc.theirs;
+    Object.assign(doc, { text, saved: text, stamp, meta });
+    delete doc.theirs;
   }
 
   async #write(uri: string): Promise<void> {
     const doc = this.#docs.get(uri);
     if (!doc || !this.dirty(uri)) return;
-    const now = await this.#client.request("fs.stat", { uri });
-    if (now.size !== doc.stamp.size || now.modifiedMs !== doc.stamp.modifiedMs) {
-      throw new SaveConflict(uri);
+    if (!doc.deleted) {
+      const now = await this.#client.request("fs.stat", { uri });
+      if (now.size !== doc.stamp.size || now.modifiedMs !== doc.stamp.modifiedMs) {
+        throw new SaveConflict(uri);
+      }
     }
     const text = doc.text;
     const content = toBase64(encode(text, doc.meta));
     await this.#client.request("fs.write", { uri, content, encoding: "base64" });
     doc.saved = text;
+    delete doc.deleted;
     const after = await this.#client.request("fs.stat", { uri });
     doc.stamp = { size: after.size, modifiedMs: after.modifiedMs };
   }

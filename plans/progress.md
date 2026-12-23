@@ -11,6 +11,7 @@
 - 2026-12-23 M1-1 squash-merged as 917fe17 (PR #38). M1-2 (#12) built: Lezer and stream grammars, theme change in place.
 - 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
 - 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
+- 2026-12-23 M1-5 (#14) built: reload, conflict bar, deleted files.
 - 2026-12-23 M1-7 (#18) built: terminal tabs, rename, kill, bounded queue.
 
 ## Rulings
@@ -36,6 +37,8 @@
 - Ruling: the 5 MB large-file mode of 04 - UI Specification is built with M1-4 (no task named it), without the loading progress — cost if wrong: a progress bar later.
 - Ruling: Extend Selection steps through word, syntax node, bracket pair, lines and file — the four main languages have no syntax tree — cost if wrong: the steps differ a little from IntelliJ until M2.
 - Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
+- Ruling: Compare shows the unsaved text against the disk's in place (`@codemirror/merge`), not side by side — one editor, no second buffer — cost if wrong: a split diff later.
+- Ruling: a file that can no longer be read counts as deleted — the host gives one error for either — cost if wrong: a permission change reads as a deletion; the text is kept.
 - Ruling: terminals use the host's default shell until the Shell setting exists (M1-13) — cost if wrong: none; `terminal.open` takes `shell`.
 - Ruling: a terminal that is not being drawn queues at most 1 MB and drops the oldest output — cost if wrong: raise `QUEUE_LIMIT`.
 - Ruling: xterm.js screen-reader mode is always on (04 - Accessibility) — NFR-3 passes at 10 MB/s; under unlimited output in WebKit echo rises from 67 to 266 ms and the longest gap to 110 ms — cost if wrong: make it a setting (M1-13).
