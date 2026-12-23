@@ -3,17 +3,20 @@
 
 // The panes on screen: tabs over one CodeMirror view per group (FR-1).
 
-import { EditorState, type Transaction } from "@codemirror/state";
+import { unifiedMergeView } from "@codemirror/merge";
+import { Compartment, EditorState, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { en } from "@srctool/tend-shared";
 
 import { platform } from "./actions/keymap.js";
+import { conflictBar } from "./conflict-bar.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
 import { fileName, saveAll } from "./save.js";
-import { mirror, Panes, paneKey } from "./split.js";
+import { mirror, Panes, paneKey, replaceWith } from "./split.js";
 import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
+import { type WatchClient, Watches } from "./watch.js";
 
 const LARGE = 5 * 1024 * 1024;
 
@@ -32,6 +35,7 @@ export interface SavedWorkspace {
 interface Pane {
   element: HTMLElement;
   tabs: HTMLElement;
+  bar: HTMLElement;
   view: EditorView;
   key?: string;
 }
@@ -41,6 +45,7 @@ export interface WorkspaceOptions {
   store: DocumentStore;
   confirmDiscard(name: string): Promise<boolean>;
   openWith(uri: string): void;
+  client: WatchClient;
   dark: boolean;
 }
 
@@ -65,10 +70,15 @@ export class Workspace {
   readonly #status: HTMLElement;
   readonly #empty: HTMLElement;
   #dark: boolean;
+  readonly #watches: Watches;
+  readonly #compare = new Compartment();
+  /** The files whose unsaved edits are shown against what is on disk. */
+  readonly #comparing = new Set<string>();
 
   constructor(options: WorkspaceOptions) {
     this.#options = options;
     this.#dark = options.dark;
+    this.#watches = new Watches(options.client);
     this.#status = element("div", "status", options.root);
     this.#status.setAttribute("role", "alert");
     this.#row = element("div", "panes", options.root);
@@ -87,9 +97,50 @@ export class Workspace {
     this.#status.textContent = message;
   }
 
+  /** Files that may have changed on disk; without a list, every open one. */
+  async changedOnDisk(uris?: readonly string[]): Promise<void> {
+    const open = new Set(this.layout.groups.flatMap((group) => group.tabs));
+    const { store } = this.#options;
+    for (const uri of uris ?? open) {
+      const before = store.get(uri)?.text;
+      if (!open.has(uri) || !before) continue;
+      const outcome = await store.onExternalChange(uri);
+      if (outcome === "reload") this.#replace(uri, before);
+    }
+    this.#renderChrome();
+  }
+
+  /** Puts the store's text into every pane of `uri`, which held `before`. */
+  #replace(uri: string, before: NonNullable<ReturnType<DocumentStore["get"]>>["text"]): void {
+    const doc = this.#options.store.get(uri);
+    if (!doc) return;
+    const spec = replaceWith(before, doc.text);
+    const shown = this.#panes.flatMap((pane) => (pane.key ? [pane.key] : []));
+    this.#states.apply(uri, spec, shown);
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) pane.view.dispatch(spec);
+    }
+  }
+
+  #setComparing(uri: string, on: boolean): void {
+    const theirs = this.#options.store.get(uri)?.theirs;
+    if (on && theirs) this.#comparing.add(uri);
+    else this.#comparing.delete(uri);
+    const merge =
+      on && theirs
+        ? unifiedMergeView({ original: theirs.text, mergeControls: false, gutter: true })
+        : [];
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) {
+        pane.view.dispatch({ effects: this.#compare.reconfigure(merge) });
+      }
+    }
+    this.#renderChrome();
+  }
+
   async saveAll(): Promise<void> {
     this.report((await saveAll(this.#options.store)).join(" "));
-    this.#renderTabs();
+    this.#renderChrome();
   }
 
   async open(uri: string): Promise<boolean> {
@@ -173,6 +224,7 @@ export class Workspace {
     }
     this.layout = next;
     this.render();
+    await this.changedOnDisk();
   }
 
   render(): void {
@@ -184,7 +236,11 @@ export class Workspace {
       this.#show(i, group.active);
     });
     this.#empty.hidden = this.layout.groups.some((group) => group.tabs.length > 0);
-    this.#renderTabs();
+    this.#watches.follow(
+      this.layout.groups.flatMap((group) => group.tabs),
+      () => void this.changedOnDisk(),
+    );
+    this.#renderChrome();
   }
 
   #addPane(): void {
@@ -192,6 +248,7 @@ export class Workspace {
     const pane = element("section", "pane", this.#row);
     const tabs = element("div", "tabs", pane);
     tabs.setAttribute("role", "tablist");
+    const bar = element("div", "bar", pane);
     const view = new EditorView({
       parent: element("div", "host", pane),
       dispatchTransactions: (trs) => this.#dispatched(index, trs),
@@ -199,7 +256,7 @@ export class Workspace {
     view.dom.addEventListener("focusin", () => {
       this.layout = { ...this.layout, focused: index };
     });
-    this.#panes.push({ element: pane, tabs, view });
+    this.#panes.push({ element: pane, tabs, bar, view });
   }
 
   #dispatched(index: number, trs: readonly Transaction[]): void {
@@ -217,7 +274,7 @@ export class Workspace {
       for (const other of this.#panes) {
         if (other !== pane && other.key?.endsWith(` ${uri}`)) other.view.dispatch(spec);
       }
-      if (wasDirty !== this.#options.store.dirty(uri)) this.#renderTabs();
+      if (wasDirty !== this.#options.store.dirty(uri)) this.#renderChrome();
     }
   }
 
@@ -265,15 +322,20 @@ export class Workspace {
             selection: position
               ? { anchor: at(position.anchor), head: at(position.head) }
               : { anchor: 0 },
-            extensions: this.#large(uri)
-              ? [
-                  editorExtensions({ filename: "", dark: this.#dark }),
-                  EditorState.readOnly.of(true),
-                ]
-              : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+            extensions: [
+              this.#compare.of([]),
+              this.#large(uri)
+                ? [
+                    editorExtensions({ filename: "", dark: this.#dark }),
+                    EditorState.readOnly.of(true),
+                  ]
+                : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+            ],
           }),
     );
     setDark(pane.view, this.#dark);
+    this.#comparing.delete(uri);
+    pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
     if (position) {
       pane.view.requestMeasure({
         read: () => {},
@@ -284,8 +346,41 @@ export class Workspace {
     }
   }
 
-  #renderTabs(): void {
+  #renderBar(pane: Pane, uri: string | undefined): void {
+    const { store } = this.#options;
+    const doc = uri ? store.get(uri) : undefined;
+    const kind = doc?.deleted ? "deleted" : doc?.theirs ? "conflict" : undefined;
+    pane.bar.replaceChildren();
+    if (!uri || !kind) return;
+    const resolve = (apply: () => void) => {
+      this.#setComparing(uri, false);
+      apply();
+      this.report("");
+      this.#renderChrome();
+      // The button is gone with the bar; keys such as Save must still reach us.
+      pane.view.focus();
+    };
+    pane.bar.append(
+      conflictBar(kind, fileName(uri), this.#comparing.has(uri), {
+        keepMine: () => resolve(() => store.keepMine(uri)),
+        loadTheirs: () =>
+          resolve(() => {
+            const before = store.get(uri)?.text;
+            store.loadTheirs(uri);
+            if (before) this.#replace(uri, before);
+          }),
+        compare: () => {
+          this.#setComparing(uri, !this.#comparing.has(uri));
+          pane.view.focus();
+        },
+      }),
+    );
+  }
+
+  #renderChrome(): void {
     this.layout.groups.forEach((group, index) => {
+      const pane = this.#panes[index];
+      if (pane) this.#renderBar(pane, group.active);
       const bar = this.#panes[index]?.tabs;
       if (!bar) return;
       bar.replaceChildren();

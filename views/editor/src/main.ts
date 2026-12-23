@@ -7,6 +7,7 @@ import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import type { WatchClient } from "./watch.js";
 import { type SavedWorkspace, Workspace } from "./workspace.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
@@ -21,6 +22,7 @@ const ready = croft.ready.then(({ theme }) => {
     root,
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
+    client: croft as unknown as WatchClient,
     openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
     confirmDiscard: async (name) => {
       const { confirmed } = await croft.request("ui.confirm", {
@@ -35,6 +37,11 @@ const ready = croft.ready.then(({ theme }) => {
   return workspace;
 });
 
+croft.onNotification("fs.changed", (params) => {
+  const { paths } = params as { paths: string[] };
+  void workspace?.changedOnDisk(paths);
+});
+croft.onNotification("fs.rescan", () => void workspace?.changedOnDisk());
 croft.onNotification("theme.changed", (params) => {
   const { tokens } = params as { tokens: Record<string, string> };
   applyTheme(document.documentElement, tokens);
