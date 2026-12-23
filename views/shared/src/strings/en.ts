@@ -8,6 +8,7 @@ export const en = {
     close: (name: string) => `Close ${name}`,
     unsaved: "unsaved",
     split: "Split Editor",
+    goToLine: "Line[:column]",
     discardTitle: "Unsaved changes",
     discardButton: "Discard",
     discard: (name: string) => `Discard the unsaved changes to ${name}?`,

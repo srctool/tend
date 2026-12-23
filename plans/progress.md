@@ -11,6 +11,7 @@
 - 2026-12-23 M1-1 squash-merged as 917fe17 (PR #38). M1-2 (#12) built: Lezer and stream grammars, theme change in place.
 - 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
 - 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
+- 2026-12-23 M1-3 (#16) built: find, replace, go to line, ⌥⇧click carets.
 
 ## Rulings
 
@@ -35,3 +36,4 @@
 - Ruling: the 5 MB large-file mode of 04 - UI Specification is built with M1-4 (no task named it), without the loading progress — cost if wrong: a progress bar later.
 - Ruling: Extend Selection steps through word, syntax node, bracket pair, lines and file — the four main languages have no syntax tree — cost if wrong: the steps differ a little from IntelliJ until M2.
 - Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
+- Ruling: find and replace are CodeMirror's own panel, with its English labels, not strings from `en.ts` — it already has regex, case, whole word and keyboard use — cost if wrong: pass `EditorState.phrases` or write the bar.
