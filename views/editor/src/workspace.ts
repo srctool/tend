@@ -7,6 +7,7 @@ import { EditorState, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { en } from "@srctool/tend-shared";
 
+import { platform } from "./actions/keymap.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
 import { fileName, saveAll } from "./save.js";
@@ -70,7 +71,8 @@ export class Workspace {
     this.#empty = element("p", "empty", this.#row);
     this.#empty.textContent = en.editor.empty;
     options.root.addEventListener("keydown", (event) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key === "s") {
+      const mod = platform() === "mac" ? event.metaKey : event.ctrlKey;
+      if (mod && !event.altKey && !event.shiftKey && event.key === "s") {
         event.preventDefault();
         void this.saveAll();
       }

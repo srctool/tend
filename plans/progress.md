@@ -8,6 +8,7 @@
 - 2026-12-22 PR #7 (M0-4) squash-merged into `milestone/m0` as 27b1886, CI green. M0 done.
 - 2026-12-23 M2 planned in `M2.md` (1.0 is M1 then M2); issues for M1 and M2 on board #14 in Todo.
 - 2026-12-23 `milestone/m1` cut from `develop`. M1-1 (#11) built: document store, tabs, split, save.
+- 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
 
 ## Rulings
 
@@ -26,3 +27,5 @@
 - Ruling: the editor chrome is plain DOM with `--camo-*` colours, not Lit and Camouflage Web as `M1.md` names — a tab bar needs no framework yet — cost if wrong: rewrite `workspace.ts`'s tab bar.
 - Ruling: `lifecycle.saveState` keeps the text of unsaved buffers, not only tabs and positions — a discarded view must lose nothing — cost if wrong: a large state for a large unsaved file.
 - Ruling: a save is refused when size or modification time changed since the read, before M1-5 adds the conflict bar — never overwrite without asking — cost if wrong: a false refusal on a touched file.
+- Ruling: Extend Selection steps through word, syntax node, bracket pair, lines and file — the four main languages have no syntax tree — cost if wrong: the steps differ a little from IntelliJ until M2.
+- Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.

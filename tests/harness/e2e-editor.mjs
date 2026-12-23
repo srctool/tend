@@ -76,6 +76,28 @@ try {
   await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
+  // FR-24: the real key presses reach the actions, Alt and punctuation included.
+  if (process.platform === "darwin") {
+    const k = join(project, "k.dart");
+    await writeFile(k, "go(one);\n");
+    await open(k);
+    const text = () => page.locator(".pane:last-child .cm-content").innerText();
+    await page.keyboard.press("Meta+d");
+    await until(async () => (await text()).startsWith("go(one);\ngo(one);"));
+    await page.keyboard.press("Meta+Backspace");
+    await until(async () => (await text()).trim() === "go(one);");
+    await page.keyboard.press("Meta+ArrowUp");
+    await page.keyboard.press("Meta+Slash");
+    await until(async () => (await text()).startsWith("// go(one);"));
+    await page.keyboard.press("Meta+ArrowUp");
+    await page.keyboard.press("Meta+Slash");
+    await until(async () => (await text()).startsWith("go(one);"));
+    await page.keyboard.press("Meta+ArrowUp");
+    await page.keyboard.press("Alt+ArrowUp");
+    await page.keyboard.press("Meta+Alt+Slash");
+    await until(async () => (await text()).startsWith("/* go */(one);"));
+  }
+
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
 } finally {
