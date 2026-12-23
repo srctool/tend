@@ -6,7 +6,7 @@
 // it listens on this machine only and checks the page's origin.
 
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, sep } from "node:path";
@@ -74,7 +74,8 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     // Files, inside the project only, with the symlink's target checked and not its name.
     const inside = (uri) => {
       const path = realpathSync(fileURLToPath(uri));
-      if (!path.startsWith(root + sep)) throw new RpcError(-32000, "outside the project");
+      if (path !== root && !path.startsWith(root + sep))
+        throw new RpcError(-32000, "outside the project");
       return path;
     };
     peer.handle("fs.stat", async ({ uri }) => {
@@ -89,6 +90,24 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       await writeFile(inside(uri), content, encoding);
       return null;
     });
+    const watchers = new Map();
+    peer.handle("fs.watch", ({ uri }) => {
+      const folder = inside(uri);
+      const watchId = `w${next++}`;
+      const watcher = watch(folder, (_event, name) => {
+        if (!name) return;
+        peer.notify("fs.changed", {
+          watchId,
+          root: pathToFileURL(root).href,
+          kind: "modified",
+          paths: [`${uri}/${encodeURIComponent(name)}`],
+        });
+      });
+      watchers.set(watchId, watcher);
+      socket.on("close", () => watcher.close());
+      return { watchId };
+    });
+    peer.handle("fs.unwatch", ({ watchId }) => watchers.get(watchId)?.close() ?? null);
     peer.handle("ui.confirm", () => ({ confirmed: true }));
     peer.handle("terminal.open", ({ cwd }) => {
       const folder = realpathSync(fileURLToPath(cwd));
