@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tend_output",
+  "description": "A run's output, and whether it is still running.",
+  "type": "object",
+  "properties": {
+    "runId": {
+      "type": "string"
+    },
+    "since": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "The offset of an earlier answer"
+    },
+    "tail": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Only the last lines"
+    }
+  },
+  "required": [
+    "runId"
+  ],
+  "additionalProperties": false
+}

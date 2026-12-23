@@ -17,6 +17,9 @@ export interface TerminalLike {
 
 export interface Session {
   id: string;
+  write(data: string): Promise<void>;
+  /** Ends the process but keeps the screen; `onExit` hears of it if the host says so. */
+  end(): Promise<void>;
   resize(cols: number, rows: number): void;
   dispose(): void;
 }
@@ -45,6 +48,8 @@ interface Stream {
   exit?: { code?: number };
   term?: TerminalLike;
   onExit?: (code?: number) => void;
+  /** Everything received, drawn or not. */
+  onData?: (data: string) => void;
   queued: boolean;
 }
 
@@ -84,6 +89,7 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
     const { terminalId, data } = params as { terminalId: string; data: string };
     const stream = streamFor(terminalId);
     if (!stream) return;
+    stream.onData?.(data);
     stream.chunks.push(data);
     stream.size += data.length;
     while (stream.size > QUEUE_LIMIT && stream.chunks.length > 1) {
@@ -108,6 +114,7 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
       term: TerminalLike,
       cwd: string,
       onExit?: (code?: number) => void,
+      onData?: (data: string) => void,
     ): Promise<Session> {
       opening++;
       let id: string;
@@ -121,6 +128,11 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
       const stream = streams.get(id) ?? { chunks: [], size: 0, queued: false };
       stream.term = term;
       if (onExit) stream.onExit = onExit;
+      if (onData) {
+        // What arrived before the open was answered.
+        for (const chunk of stream.chunks) onData(chunk);
+        stream.onData = onData;
+      }
       streams.set(id, stream);
 
       const resize = (cols: number, rows: number) => {
@@ -135,6 +147,12 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
       return {
         id,
         resize,
+        async write(data: string) {
+          await client.request("terminal.write", { terminalId: id, data });
+        },
+        async end() {
+          await client.request("terminal.close", { terminalId: id });
+        },
         dispose() {
           keys.dispose();
           streams.delete(id);

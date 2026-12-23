@@ -17,6 +17,7 @@
 - 2026-12-23 M1-7 (#18) built: terminal tabs, rename, kill, bounded queue.
 - 2026-12-23 M1-8 (#19) built: run registry with stable offsets.
 - 2026-12-24 M1-12 (#23) built: gutter marks from `scm`, old lines on click.
+- 2026-12-24 M1-9 (#20) built: run tools.
 
 ## Rulings
 
@@ -52,3 +53,5 @@
 - Ruling: run offsets count UTF-16 units, output is kept raw (with escape codes), and the last 20 finished runs stay readable — 03 - Protocol fixes none of these — cost if wrong: small changes in `runs.ts`.
 - Ruling: the gutter shows unstaged changes (`scm` `diff`, `side = "worktree"`), for the file as saved; untracked files have no marks — Graft's `diff` is per side and has no diff against HEAD — cost if wrong: ask Graft for one.
 - Ruling: `scm` methods and shapes are Graft's (`protocol/methods.ts`); Croft has no schema for the interface yet — cost if wrong: change `scm.ts`.
+- Ruling: a run types `command; exit` into a new terminal (env as `export`), because `terminal.open` takes neither — POSIX shells only; a multi-line command that reads input can swallow its later lines — cost if wrong: Croft adds `command` and `env` to `terminal.open`.
+- Ruling: `tend_stop` closes the terminal and answers without an exit code when the host reports none — cost if wrong: none.

@@ -52,3 +52,32 @@ view = "editor"
 patterns = ["*"]
 rank = -5
 access = "edit"
+
+# Exposed to agents as tend_run, tend_output, tend_input and tend_stop (FR-9).
+[[contributes.mcpTools]]
+name = "run"
+part = "terminal"
+title = "Run a command in a new terminal tab, inside the project"
+kind = "act"
+input = "protocol/schema/tend_run.json"
+
+[[contributes.mcpTools]]
+name = "output"
+part = "terminal"
+title = "A run's output, and whether it is still running"
+kind = "read"
+input = "protocol/schema/tend_output.json"
+
+[[contributes.mcpTools]]
+name = "input"
+part = "terminal"
+title = "Type into a run"
+kind = "act"
+input = "protocol/schema/tend_input.json"
+
+[[contributes.mcpTools]]
+name = "stop"
+part = "terminal"
+title = "Stop a run"
+kind = "act"
+input = "protocol/schema/tend_stop.json"
