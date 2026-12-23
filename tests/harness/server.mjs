@@ -108,6 +108,21 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       return { watchId };
     });
     peer.handle("fs.unwatch", ({ watchId }) => watchers.get(watchId)?.close() ?? null);
+    // A stand-in for Graft: line 2 of any file is "changed".
+    peer.handle("providers.call", ({ params }) => ({
+      hunks: params.path.endsWith("g.txt")
+        ? [
+            {
+              newStart: 2,
+              newCount: 1,
+              lines: [
+                { kind: "removed", text: "was" },
+                { kind: "added", text: "is" },
+              ],
+            },
+          ]
+        : [],
+    }));
     peer.handle("ui.confirm", () => ({ confirmed: true }));
     peer.handle("terminal.open", ({ cwd }) => {
       const folder = realpathSync(fileURLToPath(cwd));

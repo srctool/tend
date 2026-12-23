@@ -20,6 +20,13 @@ id = "terminal"
 memory = { views = "40MB" }
 permissions = { terminal = true }
 
+[[parts]]
+id = "git-gutter"
+
+# Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
+[interfaces]
+recommends = ["scm", "devices"]
+
 [[contributes.views]]
 id = "editor"
 part = "editor"

@@ -12,6 +12,7 @@
 - 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
 - 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
 - 2026-12-23 M1-5 (#14) built: reload, conflict bar, deleted files.
+- 2026-12-24 M1-12 (#23) built: gutter marks from `scm`, old lines on click.
 
 ## Rulings
 
@@ -38,3 +39,5 @@
 - Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
 - Ruling: Compare shows the unsaved text against the disk's in place (`@codemirror/merge`), not side by side — one editor, no second buffer — cost if wrong: a split diff later.
 - Ruling: a file that can no longer be read counts as deleted — the host gives one error for either — cost if wrong: a permission change reads as a deletion; the text is kept.
+- Ruling: the gutter shows unstaged changes (`scm` `diff`, `side = "worktree"`), for the file as saved; untracked files have no marks — Graft's `diff` is per side and has no diff against HEAD — cost if wrong: ask Graft for one.
+- Ruling: `scm` methods and shapes are Graft's (`protocol/methods.ts`); Croft has no schema for the interface yet — cost if wrong: change `scm.ts`.

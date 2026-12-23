@@ -7,6 +7,7 @@ import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { type ScmClient, scmHunks } from "./scm.js";
 import type { WatchClient } from "./watch.js";
 import { type SavedWorkspace, Workspace } from "./workspace.js";
 
@@ -23,6 +24,7 @@ const ready = croft.ready.then(({ theme }) => {
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
     client: croft as unknown as WatchClient,
+    hunks: scmHunks(croft as unknown as ScmClient),
     openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
     confirmDiscard: async (name) => {
       const { confirmed } = await croft.request("ui.confirm", {

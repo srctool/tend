@@ -13,6 +13,7 @@ import { conflictBar } from "./conflict-bar.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
+import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
 import { fileName, saveAll } from "./save.js";
 import { mirror, Panes, paneKey, replaceWith } from "./split.js";
 import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
@@ -46,6 +47,8 @@ export interface WorkspaceOptions {
   confirmDiscard(name: string): Promise<boolean>;
   openWith(uri: string): void;
   client: WatchClient;
+  /** The changed lines of a file, or undefined when nobody can tell. */
+  hunks(uri: string): Promise<Hunk[] | undefined>;
   dark: boolean;
 }
 
@@ -72,6 +75,7 @@ export class Workspace {
   #dark: boolean;
   readonly #watches: Watches;
   readonly #compare = new Compartment();
+  readonly #git = new Compartment();
   /** The files whose unsaved edits are shown against what is on disk. */
   readonly #comparing = new Set<string>();
 
@@ -108,6 +112,7 @@ export class Workspace {
       if (outcome === "reload") this.#replace(uri, before);
     }
     this.#renderChrome();
+    this.#markShown();
   }
 
   /** Puts the store's text into every pane of `uri`, which held `before`. */
@@ -119,6 +124,28 @@ export class Workspace {
     this.#states.apply(uri, spec, shown);
     for (const pane of this.#panes) {
       if (pane.key?.endsWith(` ${uri}`)) pane.view.dispatch(spec);
+    }
+  }
+
+  /**
+   * Marks describe the file on disk, so they are only fetched while the editor agrees with it;
+   * unsaved edits move the ones already there.
+   */
+  async #mark(uri: string): Promise<void> {
+    const { store, hunks } = this.#options;
+    if (store.dirty(uri) || this.#large(uri)) return;
+    const found = await hunks(uri);
+    if (!store.get(uri) || store.dirty(uri)) return;
+    for (const pane of this.#panes) {
+      if (!pane.key?.endsWith(` ${uri}`)) continue;
+      pane.view.dispatch({ effects: this.#git.reconfigure(found ? gitGutter : []) });
+      if (found) pane.view.dispatch({ effects: setMarks.of(marksOf(found)) });
+    }
+  }
+
+  #markShown(): void {
+    for (const uri of new Set(this.layout.groups.flatMap((group) => group.active ?? []))) {
+      void this.#mark(uri);
     }
   }
 
@@ -141,6 +168,7 @@ export class Workspace {
   async saveAll(): Promise<void> {
     this.report((await saveAll(this.#options.store)).join(" "));
     this.#renderChrome();
+    this.#markShown();
   }
 
   async open(uri: string): Promise<boolean> {
@@ -255,6 +283,9 @@ export class Workspace {
     });
     view.dom.addEventListener("focusin", () => {
       this.layout = { ...this.layout, focused: index };
+      // A commit elsewhere changes no file, so coming back is when to look again.
+      const uri = this.layout.groups[index]?.active;
+      if (uri) void this.#mark(uri);
     });
     this.#panes.push({ element: pane, tabs, bar, view });
   }
@@ -324,6 +355,7 @@ export class Workspace {
               : { anchor: 0 },
             extensions: [
               this.#compare.of([]),
+              this.#git.of([]),
               this.#large(uri)
                 ? [
                     editorExtensions({ filename: "", dark: this.#dark }),
@@ -336,6 +368,7 @@ export class Workspace {
     setDark(pane.view, this.#dark);
     this.#comparing.delete(uri);
     pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
+    void this.#mark(uri);
     if (position) {
       pane.view.requestMeasure({
         read: () => {},
