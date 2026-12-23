@@ -7,6 +7,7 @@ import { en, type RunEvents, type RunOptions, type RunProcess } from "@srctool/t
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 
+import { agentBar } from "./agent-bar.js";
 import type { connectTerminals, Session } from "./session.js";
 import {
   activateTab,
@@ -26,6 +27,7 @@ interface Screen {
   session?: Session;
   /** Set for an agent's run, to tell it when the tab goes. */
   run?: RunEvents;
+  stop?: () => Promise<void>;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -49,6 +51,9 @@ export class Panel {
   readonly #body: HTMLElement;
   readonly #empty: HTMLElement;
   readonly #status: HTMLElement;
+  /** A live region, so that an agent's tab announces itself when it is first shown. */
+  readonly #agent: HTMLElement;
+  #agentKey = "";
   readonly #folder: HTMLSelectElement;
 
   constructor(
@@ -76,6 +81,8 @@ export class Panel {
     add.addEventListener("click", () => void this.add());
     this.#status = element("div", "status", root);
     this.#status.setAttribute("role", "status");
+    this.#agent = element("div", "agent-slot", root);
+    this.#agent.setAttribute("role", "status");
     this.#body = element("div", "screens", root);
     this.#empty = element("div", "empty", this.#body);
     this.#empty.textContent = `${en.terminal.none} `;
@@ -105,23 +112,29 @@ export class Panel {
     const { session } = started;
     await session.write(line);
     let ended = false;
-    return {
-      write: (text) => session.write(text),
-      async stop() {
-        if (ended) return;
-        ended = true;
-        await session.end().catch(() => {});
-        // The host need not report the end of a terminal it was asked to close.
-        setTimeout(() => events.exit(), 1000);
-      },
+    const stop = async () => {
+      if (ended) return;
+      ended = true;
+      await session.end().catch(() => {});
+      // The host need not report the end of a terminal it was asked to close.
+      setTimeout(() => {
+        events.exit();
+        this.#state = exitTab(this.#state, id);
+        this.#render();
+      }, 1000);
     };
+    const id = started.id;
+    const screen = this.#screens.get(id);
+    if (screen) screen.stop = stop;
+    this.#render();
+    return { write: (text) => session.write(text), stop };
   }
 
   async #start(
     root: string,
     name?: string,
     run?: RunEvents,
-  ): Promise<{ term: Terminal; session: Session } | undefined> {
+  ): Promise<{ id: number; term: Terminal; session: Session } | undefined> {
     this.#status.textContent = "";
     this.#state = addTab(this.#state, root);
     const id = this.#state.active as number;
@@ -164,7 +177,7 @@ export class Panel {
     screen.session = session;
     term.onResize(({ cols, rows }) => session.resize(cols, rows));
     this.#focus();
-    return { term, session };
+    return { id, term, session };
   }
 
   kill(id: number): void {
@@ -227,6 +240,20 @@ export class Panel {
     input.addEventListener("blur", () => done(input.value));
   }
 
+  /** Rebuilt only when it changes, or a screen reader would hear it at every render. */
+  #renderAgent(): void {
+    const tab = this.#state.tabs.find((each) => each.id === this.#state.active);
+    const screen = this.#screens.get(tab?.id ?? 0);
+    const running = !tab?.exit;
+    const key = screen?.run ? `${tab?.id} ${running}` : "";
+    if (key === this.#agentKey) return;
+    this.#agentKey = key;
+    this.#agent.replaceChildren();
+    if (screen?.run) {
+      this.#agent.append(agentBar(running, () => void screen.stop?.()));
+    }
+  }
+
   #render(): void {
     this.#tabs.replaceChildren();
     for (const tab of this.#state.tabs) {
@@ -259,6 +286,7 @@ export class Panel {
       close.ariaLabel = en.terminal.kill(tab.name);
       close.addEventListener("click", () => this.kill(tab.id));
     }
+    this.#renderAgent();
     for (const [id, screen] of this.#screens) screen.host.hidden = id !== this.#state.active;
     this.#empty.hidden = this.#state.tabs.length > 0;
   }

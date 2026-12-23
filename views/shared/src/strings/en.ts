@@ -30,6 +30,8 @@ export const en = {
   },
   terminal: {
     newTerminal: "New Terminal",
+    byAgent: "Started by an agent. You can type into it.",
+    stop: "Stop",
     folder: "Folder for new terminals",
     none: "No terminals.",
     kill: (name: string) => `Kill ${name}`,
