@@ -76,6 +76,34 @@ try {
   await until(async () => (await page.getByRole("alert").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
+  // FR-2: a theme change repaints in place; the cursor and the scroll stay.
+  const c = join(project, "c.ts");
+  await writeFile(c, Array.from({ length: 500 }, (_, i) => `const v${i} = ${i};`).join("\n"));
+  await open(c);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("x");
+  const look = () =>
+    page.evaluate(() => {
+      const editor = document.querySelector(".pane:last-child .cm-editor:not([hidden])");
+      const keyword = [...editor.querySelectorAll(".cm-line span")].find(
+        (s) => s.textContent === "const",
+      );
+      return {
+        background: getComputedStyle(editor).backgroundColor,
+        keyword: getComputedStyle(keyword).color,
+        top: editor.querySelector(".cm-scroller").scrollTop,
+        line: editor.querySelector(".cm-activeLine").textContent,
+      };
+    });
+  await until(async () => (await look()).top > 0);
+  const before = await look();
+  harness.notify("theme.changed", { tokens: { "--camo-color-surface": "#101010" } });
+  await until(async () => (await look()).background === "rgb(16, 16, 16)");
+  const after = await look();
+  assert.notEqual(after.keyword, before.keyword);
+  assert.equal(after.top, before.top);
+  assert.equal(after.line, before.line);
+
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
 } finally {
