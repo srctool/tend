@@ -14,6 +14,7 @@ import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
 import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
+import { positionAt } from "./opener.js";
 import { fileName, saveAll } from "./save.js";
 import { mirror, Panes, paneKey, replaceWith } from "./split.js";
 import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
@@ -184,6 +185,18 @@ export class Workspace {
     this.render();
     this.#panes[this.layout.focused]?.view.focus();
     return true;
+  }
+
+  /** Puts the cursor of the focused editor on a line, in the middle of the view. */
+  reveal(line: number, column?: number): void {
+    const view = this.#panes[this.layout.focused]?.view;
+    if (!view) return;
+    const at = positionAt(view.state.doc, line, column);
+    view.dispatch({
+      selection: { anchor: at },
+      effects: EditorView.scrollIntoView(at, { y: "center" }),
+    });
+    view.focus();
   }
 
   #refuse(uri: string): void {

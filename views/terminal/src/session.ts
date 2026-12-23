@@ -36,10 +36,15 @@ const nextFrame: Schedule = (flush) => {
   requestAnimationFrame(run);
 };
 
+/** What a terminal that is not being drawn may hold; the oldest output goes first. */
+export const QUEUE_LIMIT = 1024 * 1024;
+
 interface Stream {
+  size: number;
   chunks: string[];
   exit?: { code?: number };
   term?: TerminalLike;
+  onExit?: (code?: number) => void;
   queued: boolean;
 }
 
@@ -55,7 +60,7 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
     let stream = streams.get(id);
     // An unknown id is only worth keeping while an open has not answered yet.
     if (!stream && opening > 0) {
-      stream = { chunks: [], queued: false };
+      stream = { chunks: [], size: 0, queued: false };
       streams.set(id, stream);
     }
     return stream;
@@ -66,10 +71,12 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
     if (!stream?.term) return;
     stream.queued = false;
     if (stream.chunks.length > 0) stream.term.write(stream.chunks.splice(0).join(""));
+    stream.size = 0;
     if (stream.exit) {
       const code = stream.exit.code === undefined ? "" : ` with code ${stream.exit.code}`;
       stream.term.write(`\r\n[process exited${code}]\r\n`);
       streams.delete(id);
+      stream.onExit?.(stream.exit.code);
     }
   };
 
@@ -78,6 +85,10 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
     const stream = streamFor(terminalId);
     if (!stream) return;
     stream.chunks.push(data);
+    stream.size += data.length;
+    while (stream.size > QUEUE_LIMIT && stream.chunks.length > 1) {
+      stream.size -= stream.chunks.shift()?.length ?? 0;
+    }
     if (stream.term && !stream.queued) {
       stream.queued = true;
       schedule(() => flush(terminalId));
@@ -93,7 +104,11 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
   });
 
   return {
-    async open(term: TerminalLike, cwd: string): Promise<Session> {
+    async open(
+      term: TerminalLike,
+      cwd: string,
+      onExit?: (code?: number) => void,
+    ): Promise<Session> {
       opening++;
       let id: string;
       try {
@@ -103,16 +118,17 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
       } finally {
         opening--;
       }
-      const stream = streams.get(id) ?? { chunks: [], queued: false };
+      const stream = streams.get(id) ?? { chunks: [], size: 0, queued: false };
       stream.term = term;
+      if (onExit) stream.onExit = onExit;
       streams.set(id, stream);
 
       const resize = (cols: number, rows: number) => {
-        void client.request("terminal.resize", { terminalId: id, cols, rows });
+        client.request("terminal.resize", { terminalId: id, cols, rows }).catch(() => {});
       };
       resize(term.cols, term.rows);
       const keys = term.onData((data) => {
-        void client.request("terminal.write", { terminalId: id, data });
+        client.request("terminal.write", { terminalId: id, data }).catch(() => {});
       });
       if (stream.chunks.length > 0 || stream.exit) schedule(() => flush(id));
 
@@ -122,7 +138,7 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
         dispose() {
           keys.dispose();
           streams.delete(id);
-          void client.request("terminal.close", { terminalId: id });
+          client.request("terminal.close", { terminalId: id }).catch(() => {});
         },
       };
     },

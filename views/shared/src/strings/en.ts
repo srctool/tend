@@ -8,6 +8,7 @@ export const en = {
     close: (name: string) => `Close ${name}`,
     unsaved: "unsaved",
     split: "Split Editor",
+    goToLine: "Line[:column]",
     changes: { added: "Added", changed: "Changed", removed: "Removed" },
     discardTitle: "Unsaved changes",
     discardButton: "Discard",
@@ -26,5 +27,16 @@ export const en = {
     compare: "Compare",
     saveConflict: (name: string) =>
       `${name} changed on disk since it was opened, so it wasn't saved.`,
+  },
+  terminal: {
+    newTerminal: "New Terminal",
+    folder: "Folder for new terminals",
+    none: "No terminals.",
+    kill: (name: string) => `Kill ${name}`,
+    rename: "Name of the terminal",
+    exited: (code?: number) => (code === undefined ? "exited" : `exited ${code}`),
+    noProject: "No project is open.",
+    noFolder: "This project has no folder.",
+    failed: "The shell did not start. Check Settings › Terminal.",
   },
 } as const;
