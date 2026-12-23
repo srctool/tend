@@ -132,6 +132,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     url,
     // What the host asks of the view, such as `lifecycle.saveState`.
     request: (method, params) => latest.request(method, params),
+    notify: (method, params) => latest.notify(method, params),
     close: () => {
       for (const socket of sockets.clients) socket.terminate();
       server.close();

@@ -41,6 +41,11 @@ export function croftTheme(dark: boolean): Extension {
         { tag: [t.function(t.variableName), t.function(t.propertyName)], color: c.function },
         { tag: [t.propertyName, t.attributeName, t.meta], color: c.property },
         { tag: t.operator, color: c.operator },
+        { tag: t.tagName, color: c.property },
+        { tag: t.heading, color: c.property, fontWeight: "bold" },
+        { tag: [t.link, t.url], color: c.function, textDecoration: "underline" },
+        { tag: t.emphasis, fontStyle: "italic" },
+        { tag: t.strong, fontWeight: "bold" },
       ]),
     ),
   ];
