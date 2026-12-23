@@ -39,4 +39,13 @@ export const en = {
     noFolder: "This project has no folder.",
     failed: "The shell did not start. Check Settings › Terminal.",
   },
+  menu: {
+    newFile: "New File…",
+    save: "Save",
+    saveAll: "Save All",
+    goToLine: "Go to Line…",
+    commentLine: "Comment Line",
+    newFilePrompt: "Path of the new file, from the project's folder",
+    badPath: "That path isn't inside the project.",
+  },
 } as const;

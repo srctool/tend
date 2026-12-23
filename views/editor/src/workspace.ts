@@ -8,7 +8,8 @@ import { Compartment, EditorState, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { en } from "@srctool/tend-shared";
 
-import { platform } from "./actions/keymap.js";
+import { commands, platform } from "./actions/keymap.js";
+import { goToLine } from "./actions/search.js";
 import { conflictBar } from "./conflict-bar.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark } from "./editor.js";
@@ -170,6 +171,29 @@ export class Workspace {
     this.report((await saveAll(this.#options.store)).join(" "));
     this.#renderChrome();
     this.#markShown();
+  }
+
+  /** Only the focused file, unlike the key. */
+  async saveActive(): Promise<void> {
+    const uri = this.layout.groups[this.layout.focused]?.active;
+    if (!uri || !this.#options.store.dirty(uri)) return;
+    try {
+      await this.#options.store.save(uri);
+      this.report("");
+    } catch {
+      this.report(en.editor.saveFailed(fileName(uri)));
+    }
+    this.#renderChrome();
+    this.#markShown();
+  }
+
+  /** Runs an editing command on the focused editor, for the menu. */
+  edit(command: "goToLine" | "commentLine"): void {
+    const pane = this.#panes[this.layout.focused];
+    if (!pane?.key) return;
+    pane.view.focus();
+    if (command === "goToLine") goToLine(pane.view);
+    else commands.lineComment(pane.view);
   }
 
   async open(uri: string): Promise<boolean> {

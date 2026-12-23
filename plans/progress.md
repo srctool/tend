@@ -18,6 +18,7 @@
 - 2026-12-23 M1-8 (#19) built: run registry with stable offsets.
 - 2026-12-24 M1-12 (#23) built: gutter marks from `scm`, old lines on click.
 - 2026-12-24 M1-9 (#20) built: run tools.
+- 2026-12-24 M1-13 (#25) built: Tend menu and keys. Settings (font, tab size, shell) are blocked on Croft.
 
 ## Rulings
 
@@ -55,3 +56,5 @@
 - Ruling: `scm` methods and shapes are Graft's (`protocol/methods.ts`); Croft has no schema for the interface yet — cost if wrong: change `scm.ts`.
 - Ruling: a run types `command; exit` into a new terminal (env as `export`), because `terminal.open` takes neither — POSIX shells only; a multi-line command that reads input can swallow its later lines — cost if wrong: Croft adds `command` and `env` to `terminal.open`.
 - Ruling: `tend_stop` closes the terminal and answers without an exit code when the host reports none — cost if wrong: none.
+- Ruling: the menu has no Navigate, Run, Debug, Tests, Ask Farmhand or View › Terminal items yet — those actions come with later milestones, or the host has no call for them — cost if wrong: add commands.
+- Ruling: only Save All (`mod+s`) and Comment Line (`mod+/`) declare keys — the others differ between macOS and elsewhere, and `mod` can't say that — cost if wrong: add keys.
