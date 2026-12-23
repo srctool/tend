@@ -47,6 +47,20 @@ croft.handle("mcp.call", async (params) => {
   return { output: (await callTool(tool, input)) as never };
 });
 
+const NEW_TERMINAL = "srctool.tend.terminal.new";
+const execute = (params: unknown) => {
+  // Another view's commands arrive here too.
+  if ((params as { id: string }).id === NEW_TERMINAL) void whenReady.then((panel) => panel.add());
+};
+croft.onNotification("commands.execute", execute);
+croft.handle("commands.execute", async (params) => {
+  execute(params);
+  return null;
+});
+croft
+  .request("commands.register", { id: NEW_TERMINAL, title: en.terminal.newTerminal })
+  .catch(() => {});
+
 async function start(): Promise<void> {
   const { theme } = await croft.ready;
   applyTheme(document.documentElement, theme);

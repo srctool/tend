@@ -7,6 +7,8 @@ import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { type CommandClient, connectMenu } from "./menu.js";
+import { createFile, newFileUri } from "./new-file.js";
 import { handleOpen } from "./opener.js";
 import { type ScmClient, scmHunks } from "./scm.js";
 import type { WatchClient } from "./watch.js";
@@ -38,6 +40,38 @@ const ready = croft.ready.then(({ theme }) => {
     },
   });
   return workspace;
+});
+
+async function newFile(): Promise<void> {
+  const { project } = await croft.request("projects.active");
+  if (!project) return;
+  const [first] = (await croft.request("projects.roots", { projectId: project.id })).roots;
+  if (!first) return;
+  const { value } = await croft.request("ui.input", { prompt: en.menu.newFilePrompt });
+  if (value === null) return;
+  const editor = await ready;
+  const uri = newFileUri(first, value);
+  if (!uri) return editor.report(en.menu.badPath);
+  try {
+    await createFile(croft as unknown as CommandClient, uri);
+  } catch {
+    return editor.report(en.editor.saveFailed(value));
+  }
+  await editor.open(uri);
+}
+
+connectMenu(croft as unknown as CommandClient, () => {
+  const editor = workspace;
+  return (
+    editor && {
+      newFile: () => void newFile(),
+      save: () => void editor.saveActive(),
+      saveAll: () => void editor.saveAll(),
+      split: () => editor.splitEditor(),
+      goToLine: () => editor.edit("goToLine"),
+      commentLine: () => editor.edit("commentLine"),
+    }
+  );
 });
 
 croft.onNotification("fs.changed", (params) => {

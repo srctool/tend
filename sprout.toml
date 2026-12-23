@@ -81,3 +81,118 @@ part = "terminal"
 title = "Stop a run"
 kind = "act"
 input = "protocol/schema/tend_stop.json"
+
+# The Tend menu (04 - UI Specification). The views register these and run them.
+[[contributes.commands]]
+id = "srctool.tend.file.new"
+part = "editor"
+title = "New File…"
+
+[[contributes.commands]]
+id = "srctool.tend.file.save"
+part = "editor"
+title = "Save"
+
+[[contributes.commands]]
+id = "srctool.tend.file.saveAll"
+part = "editor"
+title = "Save All"
+keybinding = "mod+s"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.split"
+part = "editor"
+title = "Split Editor"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.goToLine"
+part = "editor"
+title = "Go to Line…"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.commentLine"
+part = "editor"
+title = "Comment Line"
+keybinding = "mod+/"
+
+[[contributes.commands]]
+id = "srctool.tend.terminal.new"
+part = "terminal"
+title = "New Terminal"
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.new"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.save"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.saveAll"
+group = "file"
+order = 3
+
+[[contributes.menus]]
+part = "terminal"
+menu = "sprout"
+command = "srctool.tend.terminal.new"
+group = "view"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.editor.split"
+group = "view"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.new"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.save"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.saveAll"
+group = "file"
+order = 3
+
+[[contributes.menus]]
+part = "editor"
+menu = "edit"
+command = "srctool.tend.editor.goToLine"
+group = "edit"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "edit"
+command = "srctool.tend.editor.commentLine"
+group = "edit"
+order = 2
+
+[[contributes.menus]]
+part = "terminal"
+menu = "view"
+command = "srctool.tend.terminal.new"
+group = "view"
+order = 1
