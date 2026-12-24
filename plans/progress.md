@@ -62,3 +62,5 @@
 - Ruling: only Save All (`mod+s`) and Comment Line (`mod+/`) declare keys — the others differ between macOS and elsewhere, and `mod` can't say that — cost if wrong: add keys.
 - 2026-12-24: pre-release v0.1.0-m1.1 packaging (scripts/pack-sprout.py, release.yml), for Wiki's hand check.
 - Ruling: the pre-release is tagged on milestone/m1, not on a main merge commit — Wiki asked for a pre-release before the hand check and nothing goes into main without them — cost if wrong: delete the release and tag.
+- 2026-12-24: M1-15 replanned (Wiki): Tend lists worktrees from the git files; switching waits on srctool/croft#260; no longer waits on srctool/graft#333. Vault TD-9, FR-26 and 03 - Protocol still say the list comes through `scm`.
+- Ruling: the git gutter (M1-12) stays — Wiki ruled out git decorations and a changes panel, not the built gutter by name — cost if wrong: remove `gutter.ts`, `scm.ts` and the `git-gutter` part.
