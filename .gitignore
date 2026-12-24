@@ -19,3 +19,5 @@ build/
 
 # `tests/fixtures/gen/` holds generators, which are sources; large outputs are never committed
 tests/fixtures/large/
+dist-sprout/
+unpacked/

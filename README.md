@@ -1,6 +1,6 @@
 # Tend
 
-Croft's code sprout: an editor, terminals, git marks and code navigation. In development (M0).
+Croft's code sprout: an editor, terminals, git marks and code navigation. In development (M1); see the CHANGELOG.
 
 ```bash
 pnpm install

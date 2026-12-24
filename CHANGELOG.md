@@ -1,4 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-m1.1
+A pre-release of M1 for checking by hand, on Croft 0.8.0 or newer. Nothing here has run in a real Croft window yet.
+
+In it:
+- Editor: tabs, split, find and replace, go to line, IntelliJ editing keys, external changes, encodings, git gutter (needs Graft).
+- Terminal: tabs, and agent runs through `tend_run`, `tend_output`, `tend_input` and `tend_stop`.
+- Tend menu and New File.
+
+Not in it yet: the mirror tab, the Terminal companion, the worktree switcher, and font, tab size and shell settings. Agent runs need a POSIX shell. The git gutter shows unstaged changes of the saved file only.
+
+Please check:
+1. Install the `.sprout` (drag it onto Croft) and open a project.
+2. Open, edit and save a file; change it outside Croft while it is open, with and without unsaved edits.
+3. Split the editor; find and replace; go to line; comment a line (`mod+/`); Save All (`mod+s`).
+4. Open a file of about 5 MB.
+5. Open terminal tabs, rename and close them, run something with much output.
+6. Ask an agent to run a command with `tend_run`: Croft should ask first, the tab should appear and Stop should work.
+7. With Graft installed, change a tracked file: the gutter should mark it.
+8. Tend menu: New File, and each item.
+
+## Unreleased before this
 - M0: workspace, editor spike, terminal spike.

@@ -60,3 +60,5 @@
 - Ruling: the bar says "Started by an agent", not "Farmhand", and a tab is named by `name` or the command — `mcp.call` names no caller and no chat — cost if wrong: one string, once Croft passes them.
 - Ruling: the menu has no Navigate, Run, Debug, Tests, Ask Farmhand or View › Terminal items yet — those actions come with later milestones, or the host has no call for them — cost if wrong: add commands.
 - Ruling: only Save All (`mod+s`) and Comment Line (`mod+/`) declare keys — the others differ between macOS and elsewhere, and `mod` can't say that — cost if wrong: add keys.
+- 2026-12-24: pre-release v0.1.0-m1.1 packaging (scripts/pack-sprout.py, release.yml), for Wiki's hand check.
+- Ruling: the pre-release is tagged on milestone/m1, not on a main merge commit — Wiki asked for a pre-release before the hand check and nothing goes into main without them — cost if wrong: delete the release and tag.

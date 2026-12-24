@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: MPL-2.0
+# Releases: a tag `v<semver>` packs one unsigned `.sprout`, validates it and attaches it, with
+# SHA256SUMS, to a draft GitHub release that is published by hand. A manual run does everything
+# except the release. Tend has no sidecar before M2, so one file serves every platform.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The Croft CLI that validates the packed folder; moves with the `api` in sprout.toml.
+  CROFT_TAG: v0.8.1
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - name: Pack
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 scripts/pack-sprout.py pack --out dist-sprout ${TAG:+--tag "$TAG"}
+      - name: Check the package and validate the unpacked sprout
+        run: |
+          cargo install --locked --git https://github.com/srctool/croft --tag "$CROFT_TAG" sprout-cli
+          python3 scripts/pack-sprout.py check dist-sprout/*.sprout --unpack unpacked
+          sprout validate unpacked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sprout
+          path: dist-sprout/*.sprout
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sprout
+          path: files
+      - name: Checksums and notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd files && sha256sum *.sprout > SHA256SUMS)
+          version="${TAG#v}"
+          # The changelog section of this version; a release without one is not ready.
+          awk -v v="$version" '$0 ~ "^## \\[?"v"\\]?( |$)" {on=1; next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then echo "CHANGELOG.md has no section for $version"; exit 1; fi
+          {
+            echo
+            echo "**This file is unsigned.** Croft installs an unsigned sprout after a warning and asks you to confirm it. Check the download against \`SHA256SUMS\`."
+          } >> notes.md
+          cat notes.md
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=""; case "$TAG" in *-*) flags="--prerelease" ;; esac
+          gh release create "$TAG" files/* --draft $flags --title "Tend $TAG" --notes-file notes.md --verify-tag
