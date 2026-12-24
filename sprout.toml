@@ -1,7 +1,7 @@
 # Tend's manifest. Reference: Croft's Plugin Model; Tend's essentials in the vault, 05 - Development.
 id = "srctool.tend"
 name = "Tend"
-version = "0.1.0"
+version = "0.1.0-m1.1"
 api = "^0.8"
 license = "MPL-2.0"
 icon = "icon.svg"
