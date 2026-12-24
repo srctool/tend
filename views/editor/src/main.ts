@@ -13,6 +13,7 @@ import { handleOpen } from "./opener.js";
 import { type ScmClient, scmHunks } from "./scm.js";
 import type { WatchClient } from "./watch.js";
 import { type SavedWorkspace, Workspace } from "./workspace.js";
+import { worktreePill } from "./worktree-pill.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
 const host = globalThis as unknown as { tendTransport?: Transport; tendSpike?: unknown };
@@ -20,6 +21,11 @@ const croft = connectView(host.tendTransport ?? windowTransport());
 const root = document.getElementById("editor") as HTMLElement;
 
 let workspace: Workspace | undefined;
+const pill = worktreePill(
+  document.getElementById("worktree") as HTMLButtonElement,
+  croft as unknown as ScmClient,
+  (message) => workspace?.report(message),
+);
 const ready = croft.ready.then(({ theme }) => {
   applyTheme(document.documentElement, theme);
   workspace = new Workspace({
@@ -39,6 +45,7 @@ const ready = croft.ready.then(({ theme }) => {
       return confirmed;
     },
   });
+  void pill.refresh();
   return workspace;
 });
 
@@ -79,6 +86,7 @@ croft.onNotification("fs.changed", (params) => {
   void workspace?.changedOnDisk(paths);
 });
 croft.onNotification("fs.rescan", () => void workspace?.changedOnDisk());
+croft.onNotification("lifecycle.shown", () => void pill.refresh());
 croft.onNotification("theme.changed", (params) => {
   const { tokens } = params as { tokens: Record<string, string> };
   applyTheme(document.documentElement, tokens);

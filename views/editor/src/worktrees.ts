@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// The repository's worktrees, read from git's own files (FR-26): no git process, no Graft.
+// `fs` stays inside the project, so only a main checkout can list them; in a linked worktree
+// `.git` is a file that points outside.
+
+export interface WorktreeClient {
+  request(method: string, params?: unknown): Promise<unknown>;
+}
+
+export interface Worktree {
+  name: string;
+  path: string;
+  /** Null when HEAD is detached, or out of reach. */
+  branch: string | null;
+  /** The commit of a detached HEAD. */
+  head: string | null;
+  current: boolean;
+}
+
+const lastPart = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+
+function parseHead(text: string) {
+  const line = text.trim();
+  const ref = /^ref: refs\/heads\/(.+)$/.exec(line)?.[1];
+  return { branch: ref ?? null, head: ref || line.startsWith("ref:") ? null : line };
+}
+
+/** `gitdir` names the worktree's `.git` file, relative to its own folder with newer git. */
+function worktreePath(gitdir: string, entry: string): string {
+  const file = gitdir.trim();
+  const full = /^([a-zA-Z]:)?[\\/]/.test(file)
+    ? file
+    : decodeURIComponent(new URL(file, `${entry}/`).pathname);
+  return full.replace(/[\\/]\.git$/, "");
+}
+
+/** Undefined when the folder is no repository. The open project is first. */
+export async function listWorktrees(
+  client: WorktreeClient,
+  root: string,
+): Promise<Worktree[] | undefined> {
+  const base = root.replace(/\/+$/, "");
+  const path = decodeURIComponent(new URL(base).pathname);
+  const read = async (uri: string) =>
+    ((await client.request("fs.read", { uri, encoding: "utf8" })) as { content: string }).content;
+
+  let kind: string;
+  try {
+    ({ kind } = (await client.request("fs.stat", { uri: `${base}/.git` })) as { kind: string });
+  } catch {
+    return undefined;
+  }
+  const here = { name: lastPart(path), path, branch: null, head: null, current: true };
+  if (kind !== "dir") return [here];
+
+  let main: Worktree;
+  try {
+    main = { ...here, ...parseHead(await read(`${base}/.git/HEAD`)) };
+  } catch {
+    return [here];
+  }
+  let entries: { uri: string; kind: string }[] = [];
+  try {
+    ({ entries } = (await client.request("fs.list", { uri: `${base}/.git/worktrees` })) as {
+      entries: { uri: string; kind: string }[];
+    });
+  } catch {
+    // No folder: the repository has never had a linked worktree.
+  }
+  const linked = await Promise.all(
+    entries
+      .filter((entry) => entry.kind === "dir")
+      .map(async ({ uri }): Promise<Worktree | undefined> => {
+        try {
+          const [gitdir, head] = await Promise.all([read(`${uri}/gitdir`), read(`${uri}/HEAD`)]);
+          const at = worktreePath(gitdir, uri);
+          return { name: lastPart(at), path: at, ...parseHead(head), current: false };
+        } catch {
+          return undefined;
+        }
+      }),
+  );
+  return [
+    main,
+    ...linked.filter((each) => each !== undefined).sort((a, b) => a.name.localeCompare(b.name)),
+  ];
+}

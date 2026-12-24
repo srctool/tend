@@ -3,6 +3,11 @@
 
 /** Every string a view shows (M1 plan, global constraints). */
 export const en = {
+  worktree: {
+    placeholder: "Worktrees",
+    current: "open now",
+    noSwitch: "Croft can't switch projects from Tend yet. Open the worktree's folder in Croft.",
+  },
   editor: {
     empty: "Open a file from the tree.",
     close: (name: string) => `Close ${name}`,

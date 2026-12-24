@@ -5,8 +5,11 @@
     <title>Tend editor</title>
     <style>
       body { background: var(--camo-color-surface, #282c34); color: var(--camo-color-on-surface, #abb2bf); font: 13px system-ui, sans-serif; }
-      html, body, #editor { margin: 0; height: 100%; }
-      #editor { display: flex; flex-direction: column; }
+      html, body { margin: 0; height: 100%; }
+      body, #editor { display: flex; flex-direction: column; }
+      #editor { flex: 1; min-height: 0; }
+      #worktree { align-self: flex-start; margin: 2px 4px; padding: 2px 8px; border: 0; border-radius: 10px; background: var(--camo-color-surface-container-high, #2c313a); color: inherit; font: inherit; cursor: pointer; }
+      #worktree[hidden] { display: none; }
       .status:empty { display: none; }
       .conflict { display: flex; gap: 8px; align-items: center; padding: 4px 8px; }
       .host { overflow: hidden; }
@@ -25,6 +28,7 @@
     </style>
   </head>
   <body>
+    <button id="worktree" type="button" hidden></button>
     <div id="editor"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>

@@ -4,7 +4,7 @@
 // The editor view in a real browser engine against real files: `node tests/harness/e2e-editor.mjs`.
 
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,6 +18,11 @@ const a = join(project, "a.dart");
 const b = join(project, "b.txt");
 await writeFile(a, 'void main() {\n  print("hi");\n}\n');
 await writeFile(b, "one\r\ntwo\r\n");
+
+await mkdir(join(project, ".git", "worktrees", "side"), { recursive: true });
+await writeFile(join(project, ".git", "HEAD"), "ref: refs/heads/develop\n");
+await writeFile(join(project, ".git", "worktrees", "side", "gitdir"), "/tmp/side/.git\n");
+await writeFile(join(project, ".git", "worktrees", "side", "HEAD"), "ref: refs/heads/feat/side\n");
 
 const view = fileURLToPath(new URL("../../views/editor/dist", import.meta.url));
 const harness = await startHarness({ view, project });
@@ -40,6 +45,10 @@ const until = async (check) => {
 try {
   await page.goto(harness.url);
   await page.waitForFunction(() => globalThis.tendSpike);
+
+  // FR-26: the pill, read from the git files.
+  const pill = page.locator("#worktree");
+  await until(async () => (await pill.innerText()).endsWith("· develop"));
 
   assert.equal(await open(b), true);
   await page.keyboard.type("new ");

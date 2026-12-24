@@ -64,3 +64,7 @@
 - Ruling: the pre-release is tagged on milestone/m1, not on a main merge commit — Wiki asked for a pre-release before the hand check and nothing goes into main without them — cost if wrong: delete the release and tag.
 - 2026-12-24: M1-15 replanned (Wiki): Tend lists worktrees from the git files; switching waits on srctool/croft#260; no longer waits on srctool/graft#333. Vault TD-9, FR-26 and 03 - Protocol still say the list comes through `scm`.
 - Ruling: the git gutter (M1-12) stays — Wiki ruled out git decorations and a changes panel, not the built gutter by name — cost if wrong: remove `gutter.ts`, `scm.ts` and the `git-gutter` part.
+- 2026-12-24: M1-15 (#24) listing and pill built; switching waits on srctool/croft#260. `pnpm check` and `pnpm e2e:editor` pass; not run in real Croft.
+- Ruling: the pill sits above the editor tabs — the UI spec puts it on the file tree, which Tend has no task for yet — cost if wrong: move one button.
+- Ruling: the list is Croft's quick pick; choosing another worktree says Tend can't switch yet — cost if wrong: one message.
+- Ruling: the pill shows the first project root only — cost if wrong: multi-root projects need one pill per root.
