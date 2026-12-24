@@ -68,3 +68,5 @@
 - Ruling: the pill sits above the editor tabs — the UI spec puts it on the file tree, which Tend has no task for yet — cost if wrong: move one button.
 - Ruling: the list is Croft's quick pick; choosing another worktree says Tend can't switch yet — cost if wrong: one message.
 - Ruling: the pill shows the first project root only — cost if wrong: multi-root projects need one pill per root.
+- 2026-12-24: Wiki: "M1 waits only for croft#260. Move the mirror tab, terminal companion and settings (croft#251, #249, #252) to a later milestone, and file the linked-worktree gap with Croft. Release M1 once switching is in." Moved to M2 as M2-11 to M2-13. Vault 01 - Requirements and 06 - Roadmap still list them, and AC-4, under M1.
+- Ruling: the moved parts go to M2, not M3 — the companion is part of 1.0 and AC-4 is already in 1.0's release list — cost if wrong: move three rows and issues.
