@@ -7,7 +7,7 @@
 
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -80,8 +80,20 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     };
     peer.handle("fs.stat", async ({ uri }) => {
       const info = await stat(inside(uri));
-      return { kind: "file", size: info.size, modifiedMs: Math.floor(info.mtimeMs) };
+      return {
+        kind: info.isDirectory() ? "dir" : "file",
+        size: info.size,
+        modifiedMs: Math.floor(info.mtimeMs),
+      };
     });
+    peer.handle("fs.list", async ({ uri }) => ({
+      entries: (await readdir(inside(uri), { withFileTypes: true })).map((each) => ({
+        name: each.name,
+        kind: each.isDirectory() ? "dir" : "file",
+        uri: `${uri}/${encodeURIComponent(each.name)}`,
+      })),
+    }));
+    peer.handle("ui.quickPick", () => ({ ids: null }));
     peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
       content: await readFile(inside(uri), encoding),
       encoding,
