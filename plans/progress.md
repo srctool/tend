@@ -83,3 +83,13 @@
 - Ruling: the port also reads Objective-C++ (`.mm`), which the M0 spike skipped — the extension handles `.mm` — cost if wrong: none.
 - Ruling: paths are not converted, so the project has to be opened with the spelling the build writes (`xcodebuild` writes `/tmp` for `/private/tmp`) — the index follows that spelling — cost if wrong: M2-1 maps the two spellings.
 - Ruling: `tend-core` adds `serde_json` and `shlex` (MIT or Apache-2.0) — JSON output and the log's shell quoting — cost if wrong: hand-write both.
+- 2026-12-25 M2-2 (#28) built: Flutter extension manifest, Dart project root, recorded `dart language-server` session (Dart SDK 3.13.1). Replay through Tend waits on M2-1; loading the extension waits on a Croft listing API.
+- Ruling: `extensions/flutter/sprout.toml` is the vault's manifest whole (debugger, tests, devices too) plus `name`, `version`, `license` from Croft's Plugin Model — the spec shows one manifest; nothing reads the extra keys before M3 — cost if wrong: delete the lines.
+- Ruling: the manifest declares no permissions — a permission change needs Wiki's yes, and nothing starts the server yet — cost if wrong: add `process` before packaging.
+- Ruling: a Dart file with no `pubspec.yaml` up to the project folder has no root (`None`) — the plan names only `pubspec.yaml`; the sidecar decides the fallback — cost if wrong: one line in `dart.rs`.
+- Ruling: the recorded session is `tests/fixtures/lsp/sessions/dart.json` (`{ server, messages: [{ from, message }] }`), checked by a Node test — no replay format exists yet — cost if wrong: M2-1 converts or re-records it.
+- 2026-12-25: M2-3 (#29) Kotlin, startable part: manifest, Gradle root, download gate with checksum, licence dialog. The server is not downloaded (no licence link; `tools.ensure` waits on Croft) and nothing is wired to a view or sidecar yet.
+- Ruling: the pin is standalone server 271.6135.0, not the probed 271.4960.0 — JetBrains no longer offers that build — cost if wrong: change the pin and rerun the M0-4 probe.
+- Ruling: the pin has no licence link, so it downloads nothing — the release page states no licence for the standalone archive (its JetBrains Free Plugin License note is about the VS Code extension, and the repository's `LICENSE.txt` is Apache-2.0) — cost if wrong: Kotlin stays off until one link is filled in.
+- Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
+- Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.

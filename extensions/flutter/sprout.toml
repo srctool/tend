@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 Tend contributors
+
+# Tend's Dart language extension (FR-19). Reference: the vault, 02 - Architecture, Language extensions.
+id = "srctool.tend-flutter"
+name = "Flutter"
+version = "0.1.0"
+license = "MPL-2.0"
+kind = "extension"
+extends = "srctool.tend/language@1"
+
+[language]
+files = ["*.dart", "pubspec.yaml"]
+server = { command = "dart", args = ["language-server", "--protocol=lsp"] }
+debugger = { command = "flutter", args = ["debug_adapter"] }
+tests = "flutter-test"
+
+[devices]
+uses = "devices" # device picker from Greenhouse
