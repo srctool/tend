@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 Tend contributors
+
+# Tend's Kotlin language extension (FR-19). Reference: the vault, 02 - Architecture, Language extensions.
+id = "srctool.tend-kotlin"
+name = "Kotlin"
+version = "0.1.0"
+license = "MPL-2.0"
+kind = "extension"
+extends = "srctool.tend/language@1"
+
+# The server is JetBrains', downloaded on demand once its licence is accepted (the pin is in
+# crates/tend-core/src/tools.rs).
+[language]
+files = ["*.kt", "*.kts"]
+server = { command = "intellij-server", args = ["--stdio"] }

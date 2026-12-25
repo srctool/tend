@@ -46,6 +46,16 @@ export const en = {
     noFolder: "This project has no folder.",
     failed: "The shell did not start. Check Settings › Terminal.",
   },
+  licence: {
+    title: (name: string) => `Download ${name}?`,
+    accept: "Accept and Download",
+    message: (name: string, version: string, licence: string) =>
+      `Tend downloads ${name} ${version} only if you accept its licence. Read it first: ${licence}`,
+  },
+  kotlin: {
+    noGradle: (name: string) =>
+      `${name} isn't in a Gradle build, so only definitions and file symbols work.`,
+  },
   menu: {
     newFile: "New File…",
     save: "Save",
