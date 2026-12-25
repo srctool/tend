@@ -6,7 +6,7 @@
 Croft's `sprout` CLI has only `dev` and `validate` so far (no `pack`, no `sign`), so this does what
 `sprout pack` will do, following Croft's package layout (croft-core `package.rs`): a zip with
 `sprout.toml`, the icon, the views and the MCP input schemas. There is no sidecar before M2 (TD-1),
-so one file serves every platform. Unsigned means none of `SIGNATURE`, `CHECKSUMS` and
+so one file serves macOS, Windows and Linux. Unsigned means none of `SIGNATURE`, `CHECKSUMS` and
 `PUBLIC_KEY`; the checksums are published as `SHA256SUMS` next to the file instead.
 
     pack-sprout.py pack [--out DIR] [--tag vX.Y.Z]
@@ -46,7 +46,7 @@ def add(archive: zipfile.ZipFile, name: str, data: bytes) -> None:
 
 
 def pack(out: Path, tag: str | None) -> Path:
-    manifest = (ROOT / "sprout.toml").read_text()
+    manifest = (ROOT / "sprout.toml").read_text(encoding="utf-8")
     ident, version = manifest_field(manifest, "id"), manifest_field(manifest, "version")
     if tag is not None and tag != f"v{version}":
         sys.exit(f"tag {tag} doesn't match sprout.toml version {version}")
@@ -80,7 +80,7 @@ def check(package: Path, unpack: Path | None) -> None:
             sys.exit("the package has no sprout.toml")
         if SIGNATURE_ENTRIES & set(names):
             sys.exit("an unsigned package must not carry CHECKSUMS, SIGNATURE or PUBLIC_KEY")
-        missing = [n for n in named_files(archive.read("sprout.toml").decode()) if n not in names]
+        missing = [n for n in named_files(archive.read("sprout.toml").decode("utf-8")) if n not in names]
         if missing:
             sys.exit(f"files missing from the package: {missing}")
         if unpack is not None:
