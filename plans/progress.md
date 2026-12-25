@@ -73,3 +73,6 @@
 - 2026-12-25: M1-15 (#24) fix: in Croft the pill showed the project id as the main checkout's name (`croft://local/{projectId}/`); it now uses the project's name. Not run in real Croft.
 - 2026-12-25: release workflow checks the package on macOS, Windows and Linux (Wiki: provide Windows and Linux installers).
 - Ruling: one `.sprout` for all three systems, not one per target — Tend has no sidecar, so the three would be identical — cost if wrong: add a matrix to the pack job; M2-1 must add one anyway.
+- 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
+- Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
+- Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
