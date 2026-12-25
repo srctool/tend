@@ -93,3 +93,4 @@
 - Ruling: the pin has no licence link, so it downloads nothing — the release page states no licence for the standalone archive (its JetBrains Free Plugin License note is about the VS Code extension, and the repository's `LICENSE.txt` is Apache-2.0) — cost if wrong: Kotlin stays off until one link is filled in.
 - Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
 - Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.
+- 2026-12-25: Wiki: the automatic Kotlin server download stays off for now (`licence: None`). Filed srctool/croft#305 (list installed extensions) and srctool/croft#306 (`tools.ensure` downloads and verifies).
