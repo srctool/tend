@@ -76,3 +76,8 @@
 - 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
 - Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
 - Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
+- 2026-12-25: M2-3 (#29) Kotlin, startable part: manifest, Gradle root, download gate with checksum, licence dialog. The server is not downloaded (no licence link; `tools.ensure` waits on Croft) and nothing is wired to a view or sidecar yet.
+- Ruling: the pin is standalone server 271.6135.0, not the probed 271.4960.0 — JetBrains no longer offers that build — cost if wrong: change the pin and rerun the M0-4 probe.
+- Ruling: the pin has no licence link, so it downloads nothing — the release page states no licence for the standalone archive (its JetBrains Free Plugin License note is about the VS Code extension, and the repository's `LICENSE.txt` is Apache-2.0) — cost if wrong: Kotlin stays off until one link is filled in.
+- Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
+- Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.
