@@ -15,12 +15,14 @@ export function pillLabel({ name, branch, head }: Worktree): string {
 
 export async function projectWorktrees(client: WorktreeClient): Promise<Worktree[] | undefined> {
   try {
-    const { project } = (await client.request("projects.active")) as { project?: { id: string } };
+    const { project } = (await client.request("projects.active")) as {
+      project?: { id: string; name: string };
+    };
     if (!project) return undefined;
     const { roots } = (await client.request("projects.roots", { projectId: project.id })) as {
       roots: string[];
     };
-    return roots[0] ? await listWorktrees(client, roots[0]) : undefined;
+    return roots[0] ? await listWorktrees(client, roots[0], project.name) : undefined;
   } catch {
     return undefined;
   }

@@ -70,3 +70,4 @@
 - Ruling: the pill shows the first project root only — cost if wrong: multi-root projects need one pill per root.
 - 2026-12-24: Wiki: "M1 waits only for croft#260. Move the mirror tab, terminal companion and settings (croft#251, #249, #252) to a later milestone, and file the linked-worktree gap with Croft. Release M1 once switching is in." Moved to M2 as M2-11 to M2-13. Vault 01 - Requirements and 06 - Roadmap still list them, and AC-4, under M1.
 - Ruling: the moved parts go to M2, not M3 — the companion is part of 1.0 and AC-4 is already in 1.0's release list — cost if wrong: move three rows and issues.
+- 2026-12-25: M1-15 (#24) fix: in Croft the pill showed the project id as the main checkout's name (`croft://local/{projectId}/`); it now uses the project's name. Not run in real Croft.

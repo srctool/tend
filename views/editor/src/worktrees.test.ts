@@ -4,13 +4,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chooseWorktree, pillLabel } from "./worktree-pill.js";
+import { chooseWorktree, pillLabel, projectWorktrees } from "./worktree-pill.js";
 import { listWorktrees } from "./worktrees.js";
 
 const root = "file:///p/repo";
 
 /** Files by address; a folder is any address that others start with. */
-function disk(files: Record<string, string>, pick: string | null = null) {
+function disk(
+  files: Record<string, string>,
+  pick: string | null = null,
+  project = { root, name: "repo" },
+) {
   const asked: unknown[] = [];
   return {
     asked,
@@ -24,8 +28,8 @@ function disk(files: Record<string, string>, pick: string | null = null) {
         const names = new Set(under.map((each) => each.slice(uri.length + 1).split("/")[0]));
         return { entries: [...names].map((name) => ({ uri: `${uri}/${name}`, kind: "dir" })) };
       }
-      if (method === "projects.active") return { project: { id: "p" } };
-      if (method === "projects.roots") return { roots: [root] };
+      if (method === "projects.active") return { project: { id: "p", name: project.name } };
+      if (method === "projects.roots") return { roots: [project.root] };
       if (method === "ui.quickPick") {
         asked.push(params);
         return { ids: pick ? [pick] : null };
@@ -82,4 +86,21 @@ test("FR-26 choosing another worktree says that switching needs Croft", async ()
   assert.equal(other.asked.length, 1);
   assert.equal(await chooseWorktree(disk(repo, "/p/repo")), undefined);
   assert.equal(await chooseWorktree(disk(repo)), undefined);
+});
+
+// Croft addresses a project by its id, not by its folder (`croft://local/{projectId}/`).
+test("FR-26 in Croft the open worktree is named after the project, not its id", async () => {
+  const croft = "croft://local/01J8ZK/";
+  const files = disk(
+    {
+      "croft://local/01J8ZK/.git/HEAD": "ref: refs/heads/develop\n",
+      "croft://local/01J8ZK/.git/worktrees/a/gitdir": "../../../.worktree/a/.git\n",
+      "croft://local/01J8ZK/.git/worktrees/a/HEAD": "ref: refs/heads/feat/a\n",
+    },
+    null,
+    { root: croft, name: "repo" },
+  );
+  const list = await projectWorktrees(files);
+  assert.deepEqual(list?.map(pillLabel), ["repo · develop", "a · feat/a"]);
+  assert.equal(list?.[1]?.path, ".worktree/a");
 });
