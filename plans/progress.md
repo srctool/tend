@@ -76,3 +76,8 @@
 - 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
 - Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
 - Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
+- 2026-12-25 M2-2 (#28) built: Flutter extension manifest, Dart project root, recorded `dart language-server` session (Dart SDK 3.13.1). Replay through Tend waits on M2-1; loading the extension waits on a Croft listing API.
+- Ruling: `extensions/flutter/sprout.toml` is the vault's manifest whole (debugger, tests, devices too) plus `name`, `version`, `license` from Croft's Plugin Model — the spec shows one manifest; nothing reads the extra keys before M3 — cost if wrong: delete the lines.
+- Ruling: the manifest declares no permissions — a permission change needs Wiki's yes, and nothing starts the server yet — cost if wrong: add `process` before packaging.
+- Ruling: a Dart file with no `pubspec.yaml` up to the project folder has no root (`None`) — the plan names only `pubspec.yaml`; the sidecar decides the fallback — cost if wrong: one line in `dart.rs`.
+- Ruling: the recorded session is `tests/fixtures/lsp/sessions/dart.json` (`{ server, messages: [{ from, message }] }`), checked by a Node test — no replay format exists yet — cost if wrong: M2-1 converts or re-records it.
