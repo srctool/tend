@@ -58,6 +58,7 @@ test("FR-26 lists worktrees from the git files", async () => {
       branch: null,
       head: "0123456789abcdef",
       current: false,
+      uri: "file:///p/repo/.worktree/a",
     },
     {
       name: "feature b",
@@ -65,6 +66,7 @@ test("FR-26 lists worktrees from the git files", async () => {
       branch: "feat/b",
       head: null,
       current: false,
+      uri: "file:///p/trees/feature%20b",
     },
   ]);
 });
@@ -80,12 +82,61 @@ test("FR-26 a linked worktree shows its folder only; no repository, nothing", as
   assert.equal(await listWorktrees(disk({ [`${root}/a.txt`]: "" }), root), undefined);
 });
 
-test("FR-26 choosing another worktree says that switching needs Croft", async () => {
-  const other = disk(repo, "/p/trees/feature b");
-  assert.match((await chooseWorktree(other)) ?? "", /can't switch/);
-  assert.equal(other.asked.length, 1);
-  assert.equal(await chooseWorktree(disk(repo, "/p/repo")), undefined);
-  assert.equal(await chooseWorktree(disk(repo)), undefined);
+/** A Croft that has `projects.open`, and `projects.worktrees` when `host` is given. */
+function croftWith(files: ReturnType<typeof disk>, host?: unknown[], refuse = false) {
+  const calls: { method: string; params: unknown }[] = [];
+  return {
+    calls,
+    async request(method: string, params?: unknown): Promise<unknown> {
+      calls.push({ method, params });
+      if (method === "projects.open") {
+        if (refuse) throw new Error("croft-broker-call-denied");
+        return { project: { id: "q", name: "other" } };
+      }
+      if (method === "projects.worktrees" && host) return { worktrees: host };
+      return files.request(method, params);
+    },
+  };
+}
+
+const opened = (croft: ReturnType<typeof croftWith>) =>
+  croft.calls.filter((each) => each.method === "projects.open").map((each) => each.params);
+
+test("FR-26 switches and keeps unsaved edits", async () => {
+  const croft = croftWith(disk(repo, "/p/trees/feature b"));
+  assert.equal(await chooseWorktree(croft), undefined);
+  assert.deepEqual(opened(croft), [{ uri: "file:///p/trees/feature%20b" }]);
+  // Each project keeps its own view state, so switching writes nothing.
+  assert.equal(croft.calls.filter((each) => each.method === "fs.write").length, 0);
+});
+
+test("FR-26 choosing the open worktree, or nothing, opens nothing", async () => {
+  for (const pick of ["/p/repo", null]) {
+    const croft = croftWith(disk(repo, pick));
+    assert.equal(await chooseWorktree(croft), undefined);
+    assert.deepEqual(opened(croft), []);
+  }
+});
+
+test("FR-26 says so when Croft does not open the worktree", async () => {
+  const croft = croftWith(disk(repo, "/p/trees/feature b"), undefined, true);
+  assert.match((await chooseWorktree(croft)) ?? "", /Couldn't switch/);
+});
+
+test("FR-26 asks Croft for the worktrees, so a linked one can switch back", async () => {
+  const linked = disk({ [`${root}/.git`]: "gitdir: /main/.git/worktrees/repo\n" }, "/main");
+  const croft = croftWith(linked, [
+    { uri: "file:///main", branch: "develop", head: "abc", current: false },
+    { uri: "file:///trees/feature%20b", head: "0123456789abcdef", current: true },
+  ]);
+  const list = await projectWorktrees(croft);
+  assert.deepEqual(list?.map(pillLabel), ["feature b · 0123456", "main · develop"]);
+  await chooseWorktree(croft);
+  assert.deepEqual(opened(croft), [{ uri: "file:///main" }]);
+});
+
+test("FR-26 an empty list from Croft means no repository", async () => {
+  assert.equal(await projectWorktrees(croftWith(disk({}), [])), undefined);
 });
 
 // Croft addresses a project by its id, not by its folder (`croft://local/{projectId}/`).

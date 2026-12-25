@@ -73,3 +73,8 @@
 - 2026-12-25: M1-15 (#24) fix: in Croft the pill showed the project id as the main checkout's name (`croft://local/{projectId}/`); it now uses the project's name. Not run in real Croft.
 - 2026-12-25: release workflow checks the package on macOS, Windows and Linux (Wiki: provide Windows and Linux installers).
 - Ruling: one `.sprout` for all three systems, not one per target — Tend has no sidecar, so the three would be identical — cost if wrong: add a matrix to the pack job; M2-1 must add one anyway.
+- 2026-12-26: Wiki: "Autopilot until Tend's next GitHub release: I approve every fix and everything needed to get there ... Tend's needs on srctool/croft (#260, #305, #306 and any new ones) are approved, and Croft builds them first. Don't stop to ask me." No force-push, rebase, deleting develop, or changing repo settings or secrets.
+- Ruling: the next release is M1 (v0.1.0-m1.1, pre-release) once switching works on a released Croft — Wiki had set M1 to release after croft#260; #305 and #306 are M2's and do not gate it — cost if wrong: a second release.
+- Ruling: the switcher asks Croft for the worktrees (`projects.worktrees`, croft PR 307) and falls back to git's files, then opens the choice with `projects.open` — the only way to switch back from a linked worktree — cost if wrong: drop `hostWorktrees`.
+- Ruling: `main` does not exist yet; it is created at the repository's first commit, so that develop reaches it by a merge-commit PR as AGENTS.md says — cost if wrong: none, main has no other history.
+- 2026-12-26: M1-15 (#24) switching built against croft's `projects.open`; asked Croft for a release (srctool/croft#313). Not run in real Croft.
