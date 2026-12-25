@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 Tend contributors
+# Swift and Objective-C for Tend (FR-19, TD-3). sourcekit-lsp comes with Xcode: nothing is downloaded.
+kind = "extension"
+extends = "srctool.tend/language@1"
+id = "srctool.tend-swift"
+name = "Swift and Objective-C"
+version = "0.1.0"
+license = "MPL-2.0"
+
+[language]
+files = ["*.swift", "*.m", "*.mm", "*.h"]
+server = { command = "sourcekit-lsp" }

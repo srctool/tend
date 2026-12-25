@@ -76,6 +76,13 @@
 - 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
 - Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
 - Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
+- 2026-12-25: M2-4 (#30), the part that can start: `extensions/swift/` and `tend-core` parse an `xcodebuild` log into `compile_commands.json` and detect stale build information. Running `sourcekit-lsp` in Tend waits on M2-1; loading the extension waits on Croft.
+- Ruling: build information is refreshed with `COMPILER_INDEX_STORE_ENABLE=YES` — a command-line build writes no index otherwise, and references came back empty on the fixture — cost if wrong: a slower build than needed.
+- Ruling: a log's entries are merged into the database, not written over it — an incremental build logs only what it compiled again — cost if wrong: an entry for a file that left the target stays until a clean build.
+- Ruling: a Swift or Objective-C file the database does not have counts as stale, even one no built target compiles (tests, for one) — a file added since the build looks the same — cost if wrong: a project that always reads as stale; build with `build-for-testing` or read the target's file list.
+- Ruling: the port also reads Objective-C++ (`.mm`), which the M0 spike skipped — the extension handles `.mm` — cost if wrong: none.
+- Ruling: paths are not converted, so the project has to be opened with the spelling the build writes (`xcodebuild` writes `/tmp` for `/private/tmp`) — the index follows that spelling — cost if wrong: M2-1 maps the two spellings.
+- Ruling: `tend-core` adds `serde_json` and `shlex` (MIT or Apache-2.0) — JSON output and the log's shell quoting — cost if wrong: hand-write both.
 - 2026-12-25 M2-2 (#28) built: Flutter extension manifest, Dart project root, recorded `dart language-server` session (Dart SDK 3.13.1). Replay through Tend waits on M2-1; loading the extension waits on a Croft listing API.
 - Ruling: `extensions/flutter/sprout.toml` is the vault's manifest whole (debugger, tests, devices too) plus `name`, `version`, `license` from Croft's Plugin Model — the spec shows one manifest; nothing reads the extra keys before M3 — cost if wrong: delete the lines.
 - Ruling: the manifest declares no permissions — a permission change needs Wiki's yes, and nothing starts the server yet — cost if wrong: add `process` before packaging.
@@ -86,3 +93,4 @@
 - Ruling: the pin has no licence link, so it downloads nothing — the release page states no licence for the standalone archive (its JetBrains Free Plugin License note is about the VS Code extension, and the repository's `LICENSE.txt` is Apache-2.0) — cost if wrong: Kotlin stays off until one link is filled in.
 - Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
 - Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.
+- 2026-12-25: Wiki: the automatic Kotlin server download stays off for now (`licence: None`). Filed srctool/croft#305 (list installed extensions) and srctool/croft#306 (`tools.ensure` downloads and verifies).
