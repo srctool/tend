@@ -76,3 +76,10 @@
 - 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
 - Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
 - Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
+- 2026-12-25: M2-4 (#30), the part that can start: `extensions/swift/` and `tend-core` parse an `xcodebuild` log into `compile_commands.json` and detect stale build information. Running `sourcekit-lsp` in Tend waits on M2-1; loading the extension waits on Croft.
+- Ruling: build information is refreshed with `COMPILER_INDEX_STORE_ENABLE=YES` — a command-line build writes no index otherwise, and references came back empty on the fixture — cost if wrong: a slower build than needed.
+- Ruling: a log's entries are merged into the database, not written over it — an incremental build logs only what it compiled again — cost if wrong: an entry for a file that left the target stays until a clean build.
+- Ruling: a Swift or Objective-C file the database does not have counts as stale, even one no built target compiles (tests, for one) — a file added since the build looks the same — cost if wrong: a project that always reads as stale; build with `build-for-testing` or read the target's file list.
+- Ruling: the port also reads Objective-C++ (`.mm`), which the M0 spike skipped — the extension handles `.mm` — cost if wrong: none.
+- Ruling: paths are not converted, so the project has to be opened with the spelling the build writes (`xcodebuild` writes `/tmp` for `/private/tmp`) — the index follows that spelling — cost if wrong: M2-1 maps the two spellings.
+- Ruling: `tend-core` adds `serde_json` and `shlex` (MIT or Apache-2.0) — JSON output and the log's shell quoting — cost if wrong: hand-write both.

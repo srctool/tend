@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+shlex = "2.0.1"
 toml = "1.2.3"
 
 [dev-dependencies]
