@@ -10,6 +10,9 @@ dist/
 build/
 *.tsbuildinfo
 
+# Rust
+target/
+
 # Built sprouts and `sprout dev` storage
 *.sprout
 .croft-dev/

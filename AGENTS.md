@@ -59,7 +59,7 @@ Croft's git model applies to every sprout; the wording follows Bloom's `AGENTS.m
 
 ## 5. Commands
 
-TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
+TypeScript and Rust (stable). Node 22.18 or newer, pnpm.
 
 | Command | Does |
 |---|---|
@@ -70,6 +70,7 @@ TypeScript (Rust arrives in M2). Node 22.18 or newer, pnpm.
 | `pnpm e2e:editor` | the editor in WebKit against real files (WebKit installed) |
 | `pnpm e2e:terminal` | the terminal panel in WebKit over a real PTY |
 | `pnpm format` | format with Biome |
+| `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo deny check` | the Rust crates, as CI runs them |
 | `pnpm perf:editor`, `pnpm perf:terminal` | M0 measurements in WebKit and Chrome (need both installed) |
 
 ## 6. Code conventions
