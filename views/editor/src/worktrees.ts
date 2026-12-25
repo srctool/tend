@@ -28,18 +28,27 @@ function parseHead(text: string) {
 }
 
 /** `gitdir` names the worktree's `.git` file, relative to its own folder with newer git. */
-function worktreePath(gitdir: string, entry: string): string {
+function worktreePath(gitdir: string, entry: string, base: string): string {
   const file = gitdir.trim();
-  const full = /^([a-zA-Z]:)?[\\/]/.test(file)
-    ? file
-    : decodeURIComponent(new URL(file, `${entry}/`).pathname);
+  let full = file;
+  if (!/^([a-zA-Z]:)?[\\/]/.test(file)) {
+    const at = new URL(file, `${entry}/`);
+    full = decodeURIComponent(at.pathname);
+    // Croft's addresses carry the project's id instead of its folder: show these from the root.
+    const inside = `${decodeURIComponent(new URL(base).pathname)}/`;
+    if (at.protocol !== "file:" && full.startsWith(inside)) full = full.slice(inside.length);
+  }
   return full.replace(/[\\/]\.git$/, "");
 }
 
-/** Undefined when the folder is no repository. The open project is first. */
+/**
+ * Undefined when the folder is no repository. The open project is first. `name` is its folder's
+ * name, which Croft's `croft://local/{projectId}/` address does not carry.
+ */
 export async function listWorktrees(
   client: WorktreeClient,
   root: string,
+  name?: string,
 ): Promise<Worktree[] | undefined> {
   const base = root.replace(/\/+$/, "");
   const path = decodeURIComponent(new URL(base).pathname);
@@ -52,7 +61,7 @@ export async function listWorktrees(
   } catch {
     return undefined;
   }
-  const here = { name: lastPart(path), path, branch: null, head: null, current: true };
+  const here = { name: name || lastPart(path), path, branch: null, head: null, current: true };
   if (kind !== "dir") return [here];
 
   let main: Worktree;
@@ -75,7 +84,7 @@ export async function listWorktrees(
       .map(async ({ uri }): Promise<Worktree | undefined> => {
         try {
           const [gitdir, head] = await Promise.all([read(`${uri}/gitdir`), read(`${uri}/HEAD`)]);
-          const at = worktreePath(gitdir, uri);
+          const at = worktreePath(gitdir, uri, base);
           return { name: lastPart(at), path: at, ...parseHead(head), current: false };
         } catch {
           return undefined;
