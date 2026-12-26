@@ -78,3 +78,5 @@
 - Ruling: the switcher asks Croft for the worktrees (`projects.worktrees`, croft PR 307) and falls back to git's files, then opens the choice with `projects.open` — the only way to switch back from a linked worktree — cost if wrong: drop `hostWorktrees`.
 - Ruling: `main` does not exist yet; it is created at the repository's first commit, so that develop reaches it by a merge-commit PR as AGENTS.md says — cost if wrong: none, main has no other history.
 - 2026-12-26: M1-15 (#24) switching built against croft's `projects.open`; asked Croft for a release (srctool/croft#313). Not run in real Croft.
+- 2026-12-26: Croft 0.9.0 is out with `projects.open` and `projects.worktrees` (srctool/croft#313 closed). Tend moved to it: SDK 0.9.0, `api = "^0.9"`, release check with `sprout` v0.9.0.
+- Ruling: M1 takes only the version from Croft 0.9.0; terminal `command`/`env`, settings and the mirror topic stay in M2 — release what was planned — cost if wrong: agent runs stay POSIX-only one release longer.

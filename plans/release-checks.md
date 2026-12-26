@@ -3,7 +3,7 @@
 Wiki checks these on the GitHub release build. Nothing here has run in a real Croft window.
 The same list goes into the release notes (the version's section of `CHANGELOG.md`).
 
-1. Install the `.sprout` (drag it onto Croft) and open a project.
+1. Install Croft 0.9.0 or newer, then the `.sprout` (drag it onto Croft) and open a project.
 2. Open, edit and save a file; change it outside Croft while it is open, with and without unsaved edits.
 3. Split the editor; find and replace; go to line; comment a line (`mod+/`); Save All (`mod+s`).
 4. Open a file of about 5 MB.
