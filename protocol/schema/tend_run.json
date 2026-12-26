@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "tend_run",
+  "description": "Run a command in a new terminal tab, inside the project.",
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "cwd": {
+      "type": "string",
+      "description": "A folder inside the project: a path from its root, or a URI"
+    },
+    "name": {
+      "type": "string",
+      "description": "The tab's name"
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "command"
+  ],
+  "additionalProperties": false
+}

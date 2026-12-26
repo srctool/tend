@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Tend contributors
 
-// Dev only. Stands in for the parts of Croft the terminal spike needs, with a real PTY,
+// Dev only. Stands in for the parts of Croft the views need: files, and a real PTY,
 // which Croft's fake host does not have. It runs a shell for whoever holds the token, so
 // it listens on this machine only and checks the page's origin.
 
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, realpathSync } from "node:fs";
+import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -53,6 +54,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       req.headers.origin === origin && req.headers["sec-websocket-protocol"] === token,
   });
 
+  let latest;
   sockets.on("connection", (socket) => {
     const terminals = new Map();
     let next = 1;
@@ -69,6 +71,71 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     };
     peer.handle("projects.active", () => ({ project: { id: "p", name: "harness" } }));
     peer.handle("projects.roots", () => ({ roots: [pathToFileURL(root).href] }));
+    // Files, inside the project only, with the symlink's target checked and not its name.
+    const inside = (uri) => {
+      const path = realpathSync(fileURLToPath(uri));
+      if (path !== root && !path.startsWith(root + sep))
+        throw new RpcError(-32000, "outside the project");
+      return path;
+    };
+    peer.handle("fs.stat", async ({ uri }) => {
+      const info = await stat(inside(uri));
+      return {
+        kind: info.isDirectory() ? "dir" : "file",
+        size: info.size,
+        modifiedMs: Math.floor(info.mtimeMs),
+      };
+    });
+    peer.handle("fs.list", async ({ uri }) => ({
+      entries: (await readdir(inside(uri), { withFileTypes: true })).map((each) => ({
+        name: each.name,
+        kind: each.isDirectory() ? "dir" : "file",
+        uri: `${uri}/${encodeURIComponent(each.name)}`,
+      })),
+    }));
+    peer.handle("ui.quickPick", () => ({ ids: null }));
+    peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
+      content: await readFile(inside(uri), encoding),
+      encoding,
+    }));
+    peer.handle("fs.write", async ({ uri, content, encoding = "utf8" }) => {
+      await writeFile(inside(uri), content, encoding);
+      return null;
+    });
+    const watchers = new Map();
+    peer.handle("fs.watch", ({ uri }) => {
+      const folder = inside(uri);
+      const watchId = `w${next++}`;
+      const watcher = watch(folder, (_event, name) => {
+        if (!name) return;
+        peer.notify("fs.changed", {
+          watchId,
+          root: pathToFileURL(root).href,
+          kind: "modified",
+          paths: [`${uri}/${encodeURIComponent(name)}`],
+        });
+      });
+      watchers.set(watchId, watcher);
+      socket.on("close", () => watcher.close());
+      return { watchId };
+    });
+    peer.handle("fs.unwatch", ({ watchId }) => watchers.get(watchId)?.close() ?? null);
+    // A stand-in for Graft: line 2 of any file is "changed".
+    peer.handle("providers.call", ({ params }) => ({
+      hunks: params.path.endsWith("g.txt")
+        ? [
+            {
+              newStart: 2,
+              newCount: 1,
+              lines: [
+                { kind: "removed", text: "was" },
+                { kind: "added", text: "is" },
+              ],
+            },
+          ]
+        : [],
+    }));
+    peer.handle("ui.confirm", () => ({ confirmed: true }));
     peer.handle("terminal.open", ({ cwd }) => {
       const folder = realpathSync(fileURLToPath(cwd));
       if (folder !== root && !folder.startsWith(root + sep)) {
@@ -103,11 +170,15 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     socket.on("close", () => {
       for (const terminal of terminals.values()) terminal.kill();
     });
+    latest = peer;
     void peer.request("initialize", { theme: {} }).catch(() => {});
   });
 
   return {
     url,
+    // What the host asks of the view, such as `lifecycle.saveState`.
+    request: (method, params) => latest.request(method, params),
+    notify: (method, params) => latest.notify(method, params),
     close: () => {
       for (const socket of sockets.clients) socket.terminate();
       server.close();

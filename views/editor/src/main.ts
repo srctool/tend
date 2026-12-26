@@ -1,25 +1,124 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Tend contributors
 
-// M0 spike: no file opening yet (that is M1-1). The measurement script drives `tendSpike`.
-
 import type { EditorView } from "@codemirror/view";
+import { connectView, type Transport, windowTransport } from "@srctool/sprout";
+import { applyTheme, en, isDark } from "@srctool/tend-shared";
 
+import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { type CommandClient, connectMenu } from "./menu.js";
+import { createFile, newFileUri } from "./new-file.js";
+import { handleOpen } from "./opener.js";
+import { type ScmClient, scmHunks } from "./scm.js";
+import type { WatchClient } from "./watch.js";
+import { type SavedWorkspace, Workspace } from "./workspace.js";
+import { worktreePill } from "./worktree-pill.js";
 
-const parent = document.getElementById("editor") as HTMLElement;
-let view: EditorView | undefined;
+// The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
+const host = globalThis as unknown as { tendTransport?: Transport; tendSpike?: unknown };
+const croft = connectView(host.tendTransport ?? windowTransport());
+const root = document.getElementById("editor") as HTMLElement;
 
+let workspace: Workspace | undefined;
+const pill = worktreePill(
+  document.getElementById("worktree") as HTMLButtonElement,
+  croft as unknown as ScmClient,
+  (message) => workspace?.report(message),
+);
+const ready = croft.ready.then(({ theme }) => {
+  applyTheme(document.documentElement, theme);
+  workspace = new Workspace({
+    root,
+    store: new DocumentStore(croft as unknown as FsClient),
+    dark: isDark(theme),
+    client: croft as unknown as WatchClient,
+    hunks: scmHunks(croft as unknown as ScmClient),
+    openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
+    confirmDiscard: async (name) => {
+      const { confirmed } = await croft.request("ui.confirm", {
+        title: en.editor.discardTitle,
+        message: en.editor.discard(name),
+        confirmLabel: en.editor.discardButton,
+        destructive: true,
+      });
+      return confirmed;
+    },
+  });
+  void pill.refresh();
+  return workspace;
+});
+
+async function newFile(): Promise<void> {
+  const { project } = await croft.request("projects.active");
+  if (!project) return;
+  const [first] = (await croft.request("projects.roots", { projectId: project.id })).roots;
+  if (!first) return;
+  const { value } = await croft.request("ui.input", { prompt: en.menu.newFilePrompt });
+  if (value === null) return;
+  const editor = await ready;
+  const uri = newFileUri(first, value);
+  if (!uri) return editor.report(en.menu.badPath);
+  try {
+    await createFile(croft as unknown as CommandClient, uri);
+  } catch {
+    return editor.report(en.editor.saveFailed(value));
+  }
+  await editor.open(uri);
+}
+
+connectMenu(croft as unknown as CommandClient, () => {
+  const editor = workspace;
+  return (
+    editor && {
+      newFile: () => void newFile(),
+      save: () => void editor.saveActive(),
+      saveAll: () => void editor.saveAll(),
+      split: () => editor.splitEditor(),
+      goToLine: () => editor.edit("goToLine"),
+      commentLine: () => editor.edit("commentLine"),
+    }
+  );
+});
+
+croft.onNotification("fs.changed", (params) => {
+  const { paths } = params as { paths: string[] };
+  void workspace?.changedOnDisk(paths);
+});
+croft.onNotification("fs.rescan", () => void workspace?.changedOnDisk());
+croft.onNotification("lifecycle.shown", () => void pill.refresh());
+croft.onNotification("theme.changed", (params) => {
+  const { tokens } = params as { tokens: Record<string, string> };
+  applyTheme(document.documentElement, tokens);
+  workspace?.setDark(isDark(tokens));
+});
+croft.handle("openers.handle", async (params) => {
+  const { uris } = params as { uris: string[] };
+  return handleOpen(await ready, uris);
+});
+croft.handle("lifecycle.saveState", async () => ({
+  state: (await ready).save() as unknown as Record<string, never>,
+}));
+croft.handle("lifecycle.restoreState", async (params) => {
+  const { state } = params as { state: SavedWorkspace | null };
+  if (state?.layout) await (await ready).restore(state);
+  return null;
+});
+
+// The measurement script and the dev harness drive this; neither runs inside Croft.
+let measured: EditorView | undefined;
 const spike = {
   open(doc: string, opts: EditorOptions): EditorView {
-    view?.destroy();
-    view = createEditor(parent, doc, opts);
-    return view;
+    measured?.destroy();
+    root.replaceChildren();
+    measured = createEditor(root, doc, opts);
+    return measured;
   },
   setDark(dark: boolean): void {
-    if (view) setDark(view, dark);
+    if (measured) setDark(measured, dark);
   },
+  openFile: async (uri: string) => (await ready).open(uri),
 };
 
 export type Spike = typeof spike;
-(globalThis as unknown as { tendSpike: Spike }).tendSpike = spike;
+host.tendSpike = spike;

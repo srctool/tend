@@ -13,12 +13,14 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "check": "biome ci . && pnpm -r build && pnpm -r test",
+    "e2e:editor": "pnpm build && node tests/harness/e2e-editor.mjs",
+    "e2e:terminal": "pnpm build && node tests/harness/e2e-terminal.mjs",
     "perf:editor": "pnpm build && node tests/perf/editor.mjs",
     "perf:terminal": "pnpm build && node tests/perf/terminal.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@srctool/sprout": "https://github.com/srctool/croft/releases/download/v0.8.0/srctool-sprout-0.8.0.tgz",
+    "@srctool/sprout": "https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz",
     "node-pty": "^1.1.0",
     "playwright-core": "~1.65.2",
     "typescript": "^7.1.2",

@@ -4,7 +4,7 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { bracketMatching } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState } from "@codemirror/state";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -14,6 +14,8 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 
+import { editorKeymap, platform } from "./actions/keymap.js";
+import { searchSupport } from "./actions/search.js";
 import { languageFor } from "./language.js";
 import { croftTheme } from "./theme.js";
 
@@ -24,25 +26,28 @@ export interface EditorOptions {
   dark: boolean;
 }
 
+export function editorExtensions(opts: EditorOptions): Extension[] {
+  return [
+    lineNumbers(),
+    highlightActiveLine(),
+    highlightActiveLineGutter(),
+    history(),
+    drawSelection(),
+    bracketMatching(),
+    highlightSelectionMatches(),
+    EditorState.allowMultipleSelections.of(true),
+    searchSupport,
+    editorKeymap(platform()),
+    keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+    languageFor(opts.filename),
+    theme.of(croftTheme(opts.dark)),
+  ];
+}
+
 export function createEditor(parent: HTMLElement, doc: string, opts: EditorOptions): EditorView {
   return new EditorView({
     parent,
-    state: EditorState.create({
-      doc,
-      extensions: [
-        lineNumbers(),
-        highlightActiveLine(),
-        highlightActiveLineGutter(),
-        history(),
-        drawSelection(),
-        bracketMatching(),
-        highlightSelectionMatches(),
-        EditorState.allowMultipleSelections.of(true),
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
-        languageFor(opts.filename),
-        theme.of(croftTheme(opts.dark)),
-      ],
-    }),
+    state: EditorState.create({ doc, extensions: editorExtensions(opts) }),
   });
 }
 
