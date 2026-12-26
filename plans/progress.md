@@ -80,3 +80,5 @@
 - 2026-12-26: M1-15 (#24) switching built against croft's `projects.open`; asked Croft for a release (srctool/croft#313). Not run in real Croft.
 - 2026-12-26: Croft 0.9.0 is out with `projects.open` and `projects.worktrees` (srctool/croft#313 closed). Tend moved to it: SDK 0.9.0, `api = "^0.9"`, release check with `sprout` v0.9.0.
 - Ruling: M1 takes only the version from Croft 0.9.0; terminal `command`/`env`, settings and the mirror topic stay in M2 — release what was planned — cost if wrong: agent runs stay POSIX-only one release longer.
+- 2026-12-26: `dco` failed on #64: four squash merges (79ec273, e6e668c, 5ab472b, d614a80) dropped the sign-off.
+- Ruling: CI skips exactly those four commits in the sign-off check — their pull requests (#40, #51, #55, #56) were signed off and passed it, and history is not rewritten — cost if wrong: revert the lines and sign off by another commit.
