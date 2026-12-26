@@ -1,0 +1,198 @@
+# Tend's manifest. Reference: Croft's Plugin Model; Tend's essentials in the vault, 05 - Development.
+id = "srctool.tend"
+name = "Tend"
+version = "0.1.0-m1.1"
+api = "^0.9"
+license = "MPL-2.0"
+icon = "icon.svg"
+
+[updates]
+source = "github:srctool/tend"
+
+[[parts]]
+id = "editor"
+required = true
+memory = { views = "60MB" }
+permissions = { fs = { read = ["project"], write = ["project"] } }
+
+[[parts]]
+id = "terminal"
+memory = { views = "40MB" }
+permissions = { terminal = true }
+
+[[parts]]
+id = "git-gutter"
+
+# Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
+[interfaces]
+recommends = ["scm", "devices"]
+
+[[contributes.views]]
+id = "editor"
+part = "editor"
+area = "main"
+title = "Tend"
+entry = "views/editor/dist/index.html"
+
+[[contributes.views]]
+id = "terminal"
+part = "terminal"
+area = "bottom"
+title = "Terminal"
+entry = "views/terminal/dist/index.html"
+
+[workbench]
+layout = ["main:editor", "bottom:terminal"]
+
+# Ranked low, so that a specialised sprout wins for the files it knows (FR-6).
+[[contributes.openers]]
+id = "text"
+part = "editor"
+view = "editor"
+patterns = ["*"]
+rank = -5
+access = "edit"
+
+# Exposed to agents as tend_run, tend_output, tend_input and tend_stop (FR-9).
+[[contributes.mcpTools]]
+name = "run"
+part = "terminal"
+title = "Run a command in a new terminal tab, inside the project"
+kind = "act"
+input = "protocol/schema/tend_run.json"
+
+[[contributes.mcpTools]]
+name = "output"
+part = "terminal"
+title = "A run's output, and whether it is still running"
+kind = "read"
+input = "protocol/schema/tend_output.json"
+
+[[contributes.mcpTools]]
+name = "input"
+part = "terminal"
+title = "Type into a run"
+kind = "act"
+input = "protocol/schema/tend_input.json"
+
+[[contributes.mcpTools]]
+name = "stop"
+part = "terminal"
+title = "Stop a run"
+kind = "act"
+input = "protocol/schema/tend_stop.json"
+
+# The Tend menu (04 - UI Specification). The views register these and run them.
+[[contributes.commands]]
+id = "srctool.tend.file.new"
+part = "editor"
+title = "New File…"
+
+[[contributes.commands]]
+id = "srctool.tend.file.save"
+part = "editor"
+title = "Save"
+
+[[contributes.commands]]
+id = "srctool.tend.file.saveAll"
+part = "editor"
+title = "Save All"
+keybinding = "mod+s"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.split"
+part = "editor"
+title = "Split Editor"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.goToLine"
+part = "editor"
+title = "Go to Line…"
+
+[[contributes.commands]]
+id = "srctool.tend.editor.commentLine"
+part = "editor"
+title = "Comment Line"
+keybinding = "mod+/"
+
+[[contributes.commands]]
+id = "srctool.tend.terminal.new"
+part = "terminal"
+title = "New Terminal"
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.new"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.save"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.file.saveAll"
+group = "file"
+order = 3
+
+[[contributes.menus]]
+part = "terminal"
+menu = "sprout"
+command = "srctool.tend.terminal.new"
+group = "view"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.editor.split"
+group = "view"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.new"
+group = "file"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.save"
+group = "file"
+order = 2
+
+[[contributes.menus]]
+part = "editor"
+menu = "file"
+command = "srctool.tend.file.saveAll"
+group = "file"
+order = 3
+
+[[contributes.menus]]
+part = "editor"
+menu = "edit"
+command = "srctool.tend.editor.goToLine"
+group = "edit"
+order = 1
+
+[[contributes.menus]]
+part = "editor"
+menu = "edit"
+command = "srctool.tend.editor.commentLine"
+group = "edit"
+order = 2
+
+[[contributes.menus]]
+part = "terminal"
+menu = "view"
+command = "srctool.tend.terminal.new"
+group = "view"
+order = 1

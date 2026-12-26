@@ -1,0 +1,488 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// The panes on screen: tabs over one CodeMirror view per group (FR-1).
+
+import { unifiedMergeView } from "@codemirror/merge";
+import { Compartment, EditorState, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { en } from "@srctool/tend-shared";
+
+import { commands, platform } from "./actions/keymap.js";
+import { goToLine } from "./actions/search.js";
+import { conflictBar } from "./conflict-bar.js";
+import type { DocumentStore, Unsaved } from "./documents.js";
+import { editorExtensions, setDark } from "./editor.js";
+import { BinaryFile } from "./encoding.js";
+import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
+import { positionAt } from "./opener.js";
+import { fileName, saveAll } from "./save.js";
+import { mirror, Panes, paneKey, replaceWith } from "./split.js";
+import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
+import { type WatchClient, Watches } from "./watch.js";
+
+const LARGE = 5 * 1024 * 1024;
+
+interface Position {
+  anchor: number;
+  head: number;
+  top: number;
+}
+
+export interface SavedWorkspace {
+  layout: Layout;
+  positions: Record<string, Position>;
+  unsaved: Unsaved[];
+}
+
+interface Pane {
+  element: HTMLElement;
+  tabs: HTMLElement;
+  bar: HTMLElement;
+  view: EditorView;
+  key?: string;
+}
+
+export interface WorkspaceOptions {
+  root: HTMLElement;
+  store: DocumentStore;
+  confirmDiscard(name: string): Promise<boolean>;
+  openWith(uri: string): void;
+  client: WatchClient;
+  /** The changed lines of a file, or undefined when nobody can tell. */
+  hunks(uri: string): Promise<Hunk[] | undefined>;
+  dark: boolean;
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  parent: HTMLElement,
+): HTMLElementTagNameMap[K] {
+  const created = document.createElement(tag);
+  created.className = className;
+  parent.append(created);
+  return created;
+}
+
+export class Workspace {
+  layout: Layout = emptyLayout();
+  readonly #options: WorkspaceOptions;
+  readonly #states = new Panes();
+  readonly #positions = new Map<string, Position>();
+  readonly #panes: Pane[] = [];
+  readonly #row: HTMLElement;
+  readonly #status: HTMLElement;
+  readonly #empty: HTMLElement;
+  #dark: boolean;
+  readonly #watches: Watches;
+  readonly #compare = new Compartment();
+  readonly #git = new Compartment();
+  /** The files whose unsaved edits are shown against what is on disk. */
+  readonly #comparing = new Set<string>();
+
+  constructor(options: WorkspaceOptions) {
+    this.#options = options;
+    this.#dark = options.dark;
+    this.#watches = new Watches(options.client);
+    this.#status = element("div", "status", options.root);
+    this.#status.setAttribute("role", "alert");
+    this.#row = element("div", "panes", options.root);
+    this.#empty = element("p", "empty", this.#row);
+    this.#empty.textContent = en.editor.empty;
+    options.root.addEventListener("keydown", (event) => {
+      const mod = platform() === "mac" ? event.metaKey : event.ctrlKey;
+      if (mod && !event.altKey && !event.shiftKey && event.key === "s") {
+        event.preventDefault();
+        void this.saveAll();
+      }
+    });
+  }
+
+  report(message: string): void {
+    this.#status.textContent = message;
+  }
+
+  /** Files that may have changed on disk; without a list, every open one. */
+  async changedOnDisk(uris?: readonly string[]): Promise<void> {
+    const open = new Set(this.layout.groups.flatMap((group) => group.tabs));
+    const { store } = this.#options;
+    for (const uri of uris ?? open) {
+      const before = store.get(uri)?.text;
+      if (!open.has(uri) || !before) continue;
+      const outcome = await store.onExternalChange(uri);
+      if (outcome === "reload") this.#replace(uri, before);
+    }
+    this.#renderChrome();
+    this.#markShown();
+  }
+
+  /** Puts the store's text into every pane of `uri`, which held `before`. */
+  #replace(uri: string, before: NonNullable<ReturnType<DocumentStore["get"]>>["text"]): void {
+    const doc = this.#options.store.get(uri);
+    if (!doc) return;
+    const spec = replaceWith(before, doc.text);
+    const shown = this.#panes.flatMap((pane) => (pane.key ? [pane.key] : []));
+    this.#states.apply(uri, spec, shown);
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) pane.view.dispatch(spec);
+    }
+  }
+
+  /**
+   * Marks describe the file on disk, so they are only fetched while the editor agrees with it;
+   * unsaved edits move the ones already there.
+   */
+  async #mark(uri: string): Promise<void> {
+    const { store, hunks } = this.#options;
+    if (store.dirty(uri) || this.#large(uri)) return;
+    const found = await hunks(uri);
+    if (!store.get(uri) || store.dirty(uri)) return;
+    for (const pane of this.#panes) {
+      if (!pane.key?.endsWith(` ${uri}`)) continue;
+      pane.view.dispatch({ effects: this.#git.reconfigure(found ? gitGutter : []) });
+      if (found) pane.view.dispatch({ effects: setMarks.of(marksOf(found)) });
+    }
+  }
+
+  #markShown(): void {
+    for (const uri of new Set(this.layout.groups.flatMap((group) => group.active ?? []))) {
+      void this.#mark(uri);
+    }
+  }
+
+  #setComparing(uri: string, on: boolean): void {
+    const theirs = this.#options.store.get(uri)?.theirs;
+    if (on && theirs) this.#comparing.add(uri);
+    else this.#comparing.delete(uri);
+    const merge =
+      on && theirs
+        ? unifiedMergeView({ original: theirs.text, mergeControls: false, gutter: true })
+        : [];
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) {
+        pane.view.dispatch({ effects: this.#compare.reconfigure(merge) });
+      }
+    }
+    this.#renderChrome();
+  }
+
+  async saveAll(): Promise<void> {
+    this.report((await saveAll(this.#options.store)).join(" "));
+    this.#renderChrome();
+    this.#markShown();
+  }
+
+  /** Only the focused file, unlike the key. */
+  async saveActive(): Promise<void> {
+    const uri = this.layout.groups[this.layout.focused]?.active;
+    if (!uri || !this.#options.store.dirty(uri)) return;
+    try {
+      await this.#options.store.save(uri);
+      this.report("");
+    } catch {
+      this.report(en.editor.saveFailed(fileName(uri)));
+    }
+    this.#renderChrome();
+    this.#markShown();
+  }
+
+  /** Runs an editing command on the focused editor, for the menu. */
+  edit(command: "goToLine" | "commentLine"): void {
+    const pane = this.#panes[this.layout.focused];
+    if (!pane?.key) return;
+    pane.view.focus();
+    if (command === "goToLine") goToLine(pane.view);
+    else commands.lineComment(pane.view);
+  }
+
+  async open(uri: string): Promise<boolean> {
+    try {
+      await this.#options.store.open(uri);
+    } catch (error) {
+      if (error instanceof BinaryFile) this.#refuse(uri);
+      else this.report(en.editor.openFailed(fileName(uri)));
+      return false;
+    }
+    this.report(this.#large(uri) ? en.editor.large(fileName(uri)) : "");
+    this.layout = openTab(this.layout, uri);
+    this.render();
+    this.#panes[this.layout.focused]?.view.focus();
+    return true;
+  }
+
+  /** Puts the cursor of the focused editor on a line, in the middle of the view. */
+  reveal(line: number, column?: number): void {
+    const view = this.#panes[this.layout.focused]?.view;
+    if (!view) return;
+    const at = positionAt(view.state.doc, line, column);
+    view.dispatch({
+      selection: { anchor: at },
+      effects: EditorView.scrollIntoView(at, { y: "center" }),
+    });
+    view.focus();
+  }
+
+  #refuse(uri: string): void {
+    this.report(en.editor.notText(fileName(uri)));
+    const button = element("button", "open-with", this.#status);
+    button.type = "button";
+    button.textContent = en.editor.openWith;
+    button.addEventListener("click", () => this.#options.openWith(uri));
+  }
+
+  /** Over 5 MB a file is read-only and plain, so that it stays usable. */
+  #large(uri: string): boolean {
+    return (this.#options.store.get(uri)?.stamp.size ?? 0) > LARGE;
+  }
+
+  async close(uri: string, group: number): Promise<void> {
+    const next = closeTab(this.layout, uri, group);
+    const gone = !isShown(next, uri);
+    if (gone && this.#options.store.dirty(uri)) {
+      if (!(await this.#options.confirmDiscard(fileName(uri)))) return;
+    }
+    this.#forget();
+    this.layout = closeTab(this.layout, uri, group);
+    if (!isShown(this.layout, uri)) {
+      this.#options.store.close(uri);
+      for (const map of [this.#states.states, this.#positions]) {
+        for (const key of map.keys()) if (key.endsWith(` ${uri}`)) map.delete(key);
+      }
+    }
+    this.render();
+  }
+
+  splitEditor(): void {
+    this.layout = split(this.layout);
+    this.render();
+    this.#panes[this.layout.focused]?.view.focus();
+  }
+
+  setDark(dark: boolean): void {
+    this.#dark = dark;
+    for (const pane of this.#panes) if (pane.key) setDark(pane.view, dark);
+  }
+
+  save(): SavedWorkspace {
+    this.#remember();
+    return {
+      layout: this.layout,
+      positions: Object.fromEntries(this.#positions),
+      unsaved: this.#options.store.unsaved(),
+    };
+  }
+
+  async restore({ layout, positions, unsaved }: SavedWorkspace): Promise<void> {
+    const { store } = this.#options;
+    for (const buffer of unsaved) store.restore(buffer);
+    for (const [key, position] of Object.entries(positions)) this.#positions.set(key, position);
+    let next = layout;
+    const uris = new Set(layout.groups.flatMap((group) => group.tabs));
+    for (const uri of uris) {
+      try {
+        await store.open(uri);
+      } catch {
+        // Deleted since: drop its tabs rather than show an empty file under its name.
+        for (let i = next.groups.length - 1; i >= 0; i--) next = closeTab(next, uri, i);
+      }
+    }
+    this.layout = next;
+    this.render();
+    await this.changedOnDisk();
+  }
+
+  render(): void {
+    while (this.#panes.length > this.layout.groups.length) {
+      this.#panes.pop()?.element.remove();
+    }
+    while (this.#panes.length < this.layout.groups.length) this.#addPane();
+    this.layout.groups.forEach((group, i) => {
+      this.#show(i, group.active);
+    });
+    this.#empty.hidden = this.layout.groups.some((group) => group.tabs.length > 0);
+    this.#watches.follow(
+      this.layout.groups.flatMap((group) => group.tabs),
+      () => void this.changedOnDisk(),
+    );
+    this.#renderChrome();
+  }
+
+  #addPane(): void {
+    const index = this.#panes.length;
+    const pane = element("section", "pane", this.#row);
+    const tabs = element("div", "tabs", pane);
+    tabs.setAttribute("role", "tablist");
+    const bar = element("div", "bar", pane);
+    const view = new EditorView({
+      parent: element("div", "host", pane),
+      dispatchTransactions: (trs) => this.#dispatched(index, trs),
+    });
+    view.dom.addEventListener("focusin", () => {
+      this.layout = { ...this.layout, focused: index };
+      // A commit elsewhere changes no file, so coming back is when to look again.
+      const uri = this.layout.groups[index]?.active;
+      if (uri) void this.#mark(uri);
+    });
+    this.#panes.push({ element: pane, tabs, bar, view });
+  }
+
+  #dispatched(index: number, trs: readonly Transaction[]): void {
+    const pane = this.#panes[index] as Pane;
+    pane.view.update(trs);
+    const uri = this.layout.groups[index]?.active;
+    if (!uri || pane.key !== paneKey(index, uri)) return;
+    for (const tr of trs) {
+      const spec = mirror(tr);
+      if (!spec) continue;
+      const wasDirty = this.#options.store.dirty(uri);
+      this.#options.store.update(uri, tr.newDoc);
+      const shown = this.#panes.flatMap((other) => (other.key ? [other.key] : []));
+      this.#states.apply(uri, spec, shown);
+      for (const other of this.#panes) {
+        if (other !== pane && other.key?.endsWith(` ${uri}`)) other.view.dispatch(spec);
+      }
+      if (wasDirty !== this.#options.store.dirty(uri)) this.#renderChrome();
+    }
+  }
+
+  /** Keeps what each shown pane holds, before it shows something else. */
+  #remember(): void {
+    for (const { key, view } of this.#panes) {
+      if (!key) continue;
+      this.#states.states.set(key, view.state);
+      const { anchor, head } = view.state.selection.main;
+      this.#positions.set(key, { anchor, head, top: view.scrollDOM.scrollTop });
+    }
+  }
+
+  /** After a close the group numbers move, so the panes start again from what is remembered. */
+  #forget(): void {
+    this.#remember();
+    for (const pane of this.#panes) delete pane.key;
+  }
+
+  #show(index: number, uri: string | undefined): void {
+    const pane = this.#panes[index] as Pane;
+    const key = uri ? paneKey(index, uri) : undefined;
+    pane.view.dom.hidden = !key;
+    if (pane.key === key) return;
+    if (pane.key) {
+      this.#states.states.set(pane.key, pane.view.state);
+      const { anchor, head } = pane.view.state.selection.main;
+      this.#positions.set(pane.key, { anchor, head, top: pane.view.scrollDOM.scrollTop });
+    }
+    if (!key || !uri) {
+      delete pane.key;
+      return;
+    }
+    const doc = this.#options.store.get(uri);
+    if (!doc) return;
+    pane.key = key;
+    const position = this.#positions.get(key);
+    const kept = this.#states.states.get(key);
+    const at = (n: number) => Math.min(n, doc.text.length);
+    pane.view.setState(
+      kept?.doc.eq(doc.text)
+        ? kept
+        : EditorState.create({
+            doc: doc.text,
+            selection: position
+              ? { anchor: at(position.anchor), head: at(position.head) }
+              : { anchor: 0 },
+            extensions: [
+              this.#compare.of([]),
+              this.#git.of([]),
+              this.#large(uri)
+                ? [
+                    editorExtensions({ filename: "", dark: this.#dark }),
+                    EditorState.readOnly.of(true),
+                  ]
+                : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+            ],
+          }),
+    );
+    setDark(pane.view, this.#dark);
+    this.#comparing.delete(uri);
+    pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
+    void this.#mark(uri);
+    if (position) {
+      pane.view.requestMeasure({
+        read: () => {},
+        write: () => {
+          pane.view.scrollDOM.scrollTop = position.top;
+        },
+      });
+    }
+  }
+
+  #renderBar(pane: Pane, uri: string | undefined): void {
+    const { store } = this.#options;
+    const doc = uri ? store.get(uri) : undefined;
+    const kind = doc?.deleted ? "deleted" : doc?.theirs ? "conflict" : undefined;
+    pane.bar.replaceChildren();
+    if (!uri || !kind) return;
+    const resolve = (apply: () => void) => {
+      this.#setComparing(uri, false);
+      apply();
+      this.report("");
+      this.#renderChrome();
+      // The button is gone with the bar; keys such as Save must still reach us.
+      pane.view.focus();
+    };
+    pane.bar.append(
+      conflictBar(kind, fileName(uri), this.#comparing.has(uri), {
+        keepMine: () => resolve(() => store.keepMine(uri)),
+        loadTheirs: () =>
+          resolve(() => {
+            const before = store.get(uri)?.text;
+            store.loadTheirs(uri);
+            if (before) this.#replace(uri, before);
+          }),
+        compare: () => {
+          this.#setComparing(uri, !this.#comparing.has(uri));
+          pane.view.focus();
+        },
+      }),
+    );
+  }
+
+  #renderChrome(): void {
+    this.layout.groups.forEach((group, index) => {
+      const pane = this.#panes[index];
+      if (pane) this.#renderBar(pane, group.active);
+      const bar = this.#panes[index]?.tabs;
+      if (!bar) return;
+      bar.replaceChildren();
+      for (const uri of group.tabs) {
+        const name = fileName(uri);
+        const tab = element("div", "tab", bar);
+        const select = element("button", "select", tab);
+        select.type = "button";
+        select.setAttribute("role", "tab");
+        select.setAttribute("aria-selected", String(uri === group.active));
+        select.title = decodeURIComponent(uri);
+        select.textContent = this.#options.store.dirty(uri) ? `${name} •` : name;
+        if (this.#options.store.dirty(uri)) {
+          select.setAttribute("aria-label", `${name}, ${en.editor.unsaved}`);
+        }
+        select.addEventListener("click", () => {
+          this.layout = openTab(this.layout, uri, index);
+          this.render();
+          this.#panes[index]?.view.focus();
+        });
+        const close = element("button", "close", tab);
+        close.type = "button";
+        close.textContent = "×";
+        close.setAttribute("aria-label", en.editor.close(name));
+        close.addEventListener("click", () => void this.close(uri, index));
+      }
+      if (this.layout.groups.length === 1 && group.active) {
+        const button = element("button", "split", bar);
+        button.type = "button";
+        button.textContent = en.editor.split;
+        button.addEventListener("click", () => this.splitEditor());
+      }
+    });
+  }
+}

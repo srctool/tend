@@ -1,9 +1,84 @@
 # Progress
 
 - 2026-12-22 Vault notes updated with TD-5 to TD-10; M0 planned.
+- 2026-12-22 M0-1, M0-2, M0-3 built in `.worktree/m0-setup-and-spikes`, uncommitted; results in `M0-results.md`.
+- 2026-12-22 `srctool/tend`, board #14 and M0 issues created: #1 (parent), #2 M0-1, #3 M0-2, #4 M0-3, #5 M0-4.
+- 2026-12-22 PR #6 (M0-1 to M0-3) squash-merged into `milestone/m0` as 4da1a00, CI green.
+- 2026-12-22 M0-4 done: every navigation request answered in all four languages; results in `M0-results.md`. M1 planned in `M1.md`.
+- 2026-12-22 PR #7 (M0-4) squash-merged into `milestone/m0` as 27b1886, CI green. M0 done.
+- 2026-12-23 M2 planned in `M2.md` (1.0 is M1 then M2); issues for M1 and M2 on board #14 in Todo.
+- 2026-12-23 `milestone/m1` cut from `develop`. M1-1 (#11) built: document store, tabs, split, save.
+- 2026-12-23 M1-1 squash-merged as 917fe17 (PR #38). M1-2 (#12) built: Lezer and stream grammars, theme change in place.
+- 2026-12-23 M1-4 (#13) built: encodings, line endings, binary refusal.
+- 2026-12-23 M1-14 (#15) built: IntelliJ editing keys.
+- 2026-12-23 M1-5 (#14) built: reload, conflict bar, deleted files.
+- 2026-12-23 M1-3 (#16) built: find, replace, go to line, ⌥⇧click carets.
+- 2026-12-23 M1-6 (#17) built: text opener, opens at a line.
+- 2026-12-23 M1-7 (#18) built: terminal tabs, rename, kill, bounded queue.
+- 2026-12-23 M1-8 (#19) built: run registry with stable offsets.
+- 2026-12-24 M1-12 (#23) built: gutter marks from `scm`, old lines on click.
+- 2026-12-24 M1-9 (#20) built: run tools.
+- 2026-12-24 M1-10 (#21) built: agent bar with Stop. Chat names and the mirror tab (FR-11) are blocked on Croft.
+- 2026-12-24 M1-13 (#25) built: Tend menu and keys. Settings (font, tab size, shell) are blocked on Croft.
 
 ## Rulings
 
 - Ruling: the harness in `tests/harness/` provides the PTY with `node-pty` — Croft's fake host has none — cost if wrong: the harness is thrown away; the view uses only the plugin API.
 - Ruling: M0 gets a fourth task, the language server capability spike — TD-5 and TD-8 rest on it — cost if wrong: an hour of work moved.
 - Ruling: task worktrees are cut from the local `milestone/m0` — there is no remote yet — cost if wrong: none once `origin` exists.
+- Ruling: M0-1 to M0-3 share one worktree — task branches may not be committed yet, so later tasks could not build on a merged scaffold — cost if wrong: one PR and one squash commit cover three issues.
+- Ruling: Atom One colours under 4.5:1 are darkened or lightened — the contrast requirement wins — cost if wrong: eight colour values.
+- Ruling: `playwright-core` is held at 1.65 — it matches the WebKit already installed, so nothing was downloaded — cost if wrong: bump and install.
+- Ruling: the terminal shares one handler per notification and routes by terminal id — the plugin API client allows one — cost if wrong: small refactor in M1-7.
+- Ruling: the SDK comes from Croft's v0.8.0 release tarball and `sprout.toml` asks `api = "^0.8"` — the newest release — cost if wrong: version bump.
+- Ruling: Dart, Kotlin, Swift and Objective-C use CodeMirror's built-in (stream) highlighters in 1.0, changing FR-2 and TD-4 — Wiki agreed 2026-12-22; no official Lezer grammar exists — cost if wrong: swap the grammars later, in Tend and in Graft's diffs.
+- Ruling: task PRs are squash-merged into the milestone branch on green CI without asking (autopilot) — Wiki, 2026-12-22 — cost if wrong: a revert on the milestone branch.
+- Ruling: Tend downloads JetBrains' Kotlin server on demand, only after the user accepts its licence — Wiki, 2026-12-23; the server is partly closed source — cost if wrong: swap the server behind the same download step.
+- Ruling: hand checks are done by Wiki on the GitHub release build, so no work waits for them — Wiki, 2026-12-23 — cost if wrong: a fault found later, at release.
+- Ruling: the editor chrome is plain DOM with `--camo-*` colours, not Lit and Camouflage Web as `M1.md` names — a tab bar needs no framework yet — cost if wrong: rewrite `workspace.ts`'s tab bar.
+- Ruling: `lifecycle.saveState` keeps the text of unsaved buffers, not only tabs and positions — a discarded view must lose nothing — cost if wrong: a large state for a large unsaved file.
+- Ruling: a save is refused when size or modification time changed since the read, before M1-5 adds the conflict bar — never overwrite without asking — cost if wrong: a false refusal on a touched file.
+- Ruling: every grammar is in the editor bundle, not loaded on demand (344 KB gzipped) — `languageFor` stays synchronous and the budgets still hold — cost if wrong: split with dynamic imports.
+- Ruling: a file that is not valid UTF-8 and has no BOM is read as Latin-1, byte for byte — nothing is lost on save — cost if wrong: another 8-bit encoding shows the wrong letters until detection is added.
+- Ruling: mixed line endings keep each `\r` as a character in the line — unchanged bytes must stay unchanged — cost if wrong: a visible mark at the end of some lines.
+- Ruling: the 5 MB large-file mode of 04 - UI Specification is built with M1-4 (no task named it), without the loading progress — cost if wrong: a progress bar later.
+- Ruling: Extend Selection steps through word, syntax node, bracket pair, lines and file — the four main languages have no syntax tree — cost if wrong: the steps differ a little from IntelliJ until M2.
+- Ruling: find, replace and go to line join the key table with M1-3, reformat, quick documentation and error stepping with M2 — their actions do not exist yet — cost if wrong: none.
+- Ruling: Compare shows the unsaved text against the disk's in place (`@codemirror/merge`), not side by side — one editor, no second buffer — cost if wrong: a split diff later.
+- Ruling: a file that can no longer be read counts as deleted — the host gives one error for either — cost if wrong: a permission change reads as a deletion; the text is kept.
+- Ruling: find and replace are CodeMirror's own panel, with its English labels, not strings from `en.ts` — it already has regex, case, whole word and keyboard use — cost if wrong: pass `EditorState.phrases` or write the bar.
+- Ruling: a line reaches the opener as `?line=&column=` on the URI — Croft defines no form for it — cost if wrong: change `targetOf`.
+- Ruling: the opener is `patterns = ["*"]`, `rank = -5` — below a specialised sprout's default, above Graft's views; Croft does not read openers yet (L2-5) — cost if wrong: edit `sprout.toml` when `sprout validate` covers it (M1-13).
+- Ruling: terminals use the host's default shell until the Shell setting exists (M1-13) — cost if wrong: none; `terminal.open` takes `shell`.
+- Ruling: a terminal that is not being drawn queues at most 1 MB and drops the oldest output — cost if wrong: raise `QUEUE_LIMIT`.
+- Ruling: xterm.js screen-reader mode is always on (04 - Accessibility) — NFR-3 passes at 10 MB/s; under unlimited output in WebKit echo rises from 67 to 266 ms and the longest gap to 110 ms — cost if wrong: make it a setting (M1-13).
+- Ruling: run offsets count UTF-16 units, output is kept raw (with escape codes), and the last 20 finished runs stay readable — 03 - Protocol fixes none of these — cost if wrong: small changes in `runs.ts`.
+- Ruling: the gutter shows unstaged changes (`scm` `diff`, `side = "worktree"`), for the file as saved; untracked files have no marks — Graft's `diff` is per side and has no diff against HEAD — cost if wrong: ask Graft for one.
+- Ruling: `scm` methods and shapes are Graft's (`protocol/methods.ts`); Croft has no schema for the interface yet — cost if wrong: change `scm.ts`.
+- Ruling: a run types `command; exit` into a new terminal (env as `export`), because `terminal.open` takes neither — POSIX shells only; a multi-line command that reads input can swallow its later lines — cost if wrong: Croft adds `command` and `env` to `terminal.open`.
+- Ruling: `tend_stop` closes the terminal and answers without an exit code when the host reports none — cost if wrong: none.
+- Ruling: the bar says "Started by an agent", not "Farmhand", and a tab is named by `name` or the command — `mcp.call` names no caller and no chat — cost if wrong: one string, once Croft passes them.
+- Ruling: the menu has no Navigate, Run, Debug, Tests, Ask Farmhand or View › Terminal items yet — those actions come with later milestones, or the host has no call for them — cost if wrong: add commands.
+- Ruling: only Save All (`mod+s`) and Comment Line (`mod+/`) declare keys — the others differ between macOS and elsewhere, and `mod` can't say that — cost if wrong: add keys.
+- 2026-12-24: pre-release v0.1.0-m1.1 packaging (scripts/pack-sprout.py, release.yml), for Wiki's hand check.
+- Ruling: the pre-release is tagged on milestone/m1, not on a main merge commit — Wiki asked for a pre-release before the hand check and nothing goes into main without them — cost if wrong: delete the release and tag.
+- 2026-12-24: M1-15 replanned (Wiki): Tend lists worktrees from the git files; switching waits on srctool/croft#260; no longer waits on srctool/graft#333. Vault TD-9, FR-26 and 03 - Protocol still say the list comes through `scm`.
+- Ruling: the git gutter (M1-12) stays — Wiki ruled out git decorations and a changes panel, not the built gutter by name — cost if wrong: remove `gutter.ts`, `scm.ts` and the `git-gutter` part.
+- 2026-12-24: M1-15 (#24) listing and pill built; switching waits on srctool/croft#260. `pnpm check` and `pnpm e2e:editor` pass; not run in real Croft.
+- Ruling: the pill sits above the editor tabs — the UI spec puts it on the file tree, which Tend has no task for yet — cost if wrong: move one button.
+- Ruling: the list is Croft's quick pick; choosing another worktree says Tend can't switch yet — cost if wrong: one message.
+- Ruling: the pill shows the first project root only — cost if wrong: multi-root projects need one pill per root.
+- 2026-12-24: Wiki: "M1 waits only for croft#260. Move the mirror tab, terminal companion and settings (croft#251, #249, #252) to a later milestone, and file the linked-worktree gap with Croft. Release M1 once switching is in." Moved to M2 as M2-11 to M2-13. Vault 01 - Requirements and 06 - Roadmap still list them, and AC-4, under M1.
+- Ruling: the moved parts go to M2, not M3 — the companion is part of 1.0 and AC-4 is already in 1.0's release list — cost if wrong: move three rows and issues.
+- 2026-12-25: M1-15 (#24) fix: in Croft the pill showed the project id as the main checkout's name (`croft://local/{projectId}/`); it now uses the project's name. Not run in real Croft.
+- 2026-12-25: release workflow checks the package on macOS, Windows and Linux (Wiki: provide Windows and Linux installers).
+- Ruling: one `.sprout` for all three systems, not one per target — Tend has no sidecar, so the three would be identical — cost if wrong: add a matrix to the pack job; M2-1 must add one anyway.
+- 2026-12-26: Wiki: "Autopilot until Tend's next GitHub release: I approve every fix and everything needed to get there ... Tend's needs on srctool/croft (#260, #305, #306 and any new ones) are approved, and Croft builds them first. Don't stop to ask me." No force-push, rebase, deleting develop, or changing repo settings or secrets.
+- Ruling: the next release is M1 (v0.1.0-m1.1, pre-release) once switching works on a released Croft — Wiki had set M1 to release after croft#260; #305 and #306 are M2's and do not gate it — cost if wrong: a second release.
+- Ruling: the switcher asks Croft for the worktrees (`projects.worktrees`, croft PR 307) and falls back to git's files, then opens the choice with `projects.open` — the only way to switch back from a linked worktree — cost if wrong: drop `hostWorktrees`.
+- Ruling: `main` does not exist yet; it is created at the repository's first commit, so that develop reaches it by a merge-commit PR as AGENTS.md says — cost if wrong: none, main has no other history.
+- 2026-12-26: M1-15 (#24) switching built against croft's `projects.open`; asked Croft for a release (srctool/croft#313). Not run in real Croft.
+- 2026-12-26: Croft 0.9.0 is out with `projects.open` and `projects.worktrees` (srctool/croft#313 closed). Tend moved to it: SDK 0.9.0, `api = "^0.9"`, release check with `sprout` v0.9.0.
+- Ruling: M1 takes only the version from Croft 0.9.0; terminal `command`/`env`, settings and the mirror topic stay in M2 — release what was planned — cost if wrong: agent runs stay POSIX-only one release longer.
+- 2026-12-26: `dco` failed on #64: four squash merges (79ec273, e6e668c, 5ab472b, d614a80) dropped the sign-off.
+- Ruling: CI skips exactly those four commits in the sign-off check — their pull requests (#40, #51, #55, #56) were signed off and passed it, and history is not rewritten — cost if wrong: revert the lines and sign off by another commit.

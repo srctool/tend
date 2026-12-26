@@ -1,0 +1,187 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// Dev only. Stands in for the parts of Croft the views need: files, and a real PTY,
+// which Croft's fake host does not have. It runs a shell for whoever holds the token, so
+// it listens on this machine only and checks the page's origin.
+
+import { randomBytes } from "node:crypto";
+import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { RpcError, RpcPeer } from "@srctool/sprout";
+import pty from "node-pty";
+import { WebSocketServer } from "ws";
+
+import { serve } from "./static.mjs";
+
+// node-pty's macOS prebuild can arrive without the helper's execute bit.
+const helper = join(
+  dirname(createRequire(import.meta.url).resolve("node-pty/package.json")),
+  "prebuilds",
+  `${process.platform}-${process.arch}`,
+  "spawn-helper",
+);
+if (existsSync(helper)) chmodSync(helper, 0o755);
+
+const client = (token) => `<script>
+  const socket = new WebSocket("ws://" + location.host + "/", "${token}");
+  // Both ways are queued: the host speaks before the view's module has loaded.
+  const queue = [], early = [], listeners = [];
+  socket.onopen = () => { for (const m of queue.splice(0)) socket.send(m); };
+  socket.onmessage = (e) => { const m = JSON.parse(e.data); if (listeners.length === 0) early.push(m); for (const l of listeners) l(m); };
+  window.tendTransport = {
+    send: (m) => socket.readyState === 1 ? socket.send(JSON.stringify(m)) : queue.push(JSON.stringify(m)),
+    // Replayed later: the view registers its handlers right after it starts listening.
+    onMessage: (l) => { listeners.push(l); setTimeout(() => { for (const m of early.splice(0)) l(m); }); },
+    onClose: (l) => socket.addEventListener("close", l),
+    close: () => socket.close(),
+  };
+</script>`;
+
+export async function startHarness({ view, project, shell = process.env.SHELL ?? "/bin/sh" }) {
+  const root = realpathSync(project);
+  const token = randomBytes(24).toString("hex");
+  const { server, url } = await serve(view, { inject: client(token) });
+  const origin = url.slice(0, -1);
+  const sockets = new WebSocketServer({
+    server,
+    handleProtocols: () => token,
+    verifyClient: ({ req }) =>
+      req.headers.origin === origin && req.headers["sec-websocket-protocol"] === token,
+  });
+
+  let latest;
+  sockets.on("connection", (socket) => {
+    const terminals = new Map();
+    let next = 1;
+    const peer = new RpcPeer({
+      send: (message) => socket.readyState === 1 && socket.send(JSON.stringify(message)),
+      onMessage: (listener) => socket.on("message", (data) => listener(JSON.parse(data))),
+      onClose: (listener) => socket.on("close", listener),
+      close: () => socket.close(),
+    });
+    const find = (id) => {
+      const terminal = terminals.get(id);
+      if (!terminal) throw new RpcError(-32002, "no such terminal");
+      return terminal;
+    };
+    peer.handle("projects.active", () => ({ project: { id: "p", name: "harness" } }));
+    peer.handle("projects.roots", () => ({ roots: [pathToFileURL(root).href] }));
+    // Files, inside the project only, with the symlink's target checked and not its name.
+    const inside = (uri) => {
+      const path = realpathSync(fileURLToPath(uri));
+      if (path !== root && !path.startsWith(root + sep))
+        throw new RpcError(-32000, "outside the project");
+      return path;
+    };
+    peer.handle("fs.stat", async ({ uri }) => {
+      const info = await stat(inside(uri));
+      return {
+        kind: info.isDirectory() ? "dir" : "file",
+        size: info.size,
+        modifiedMs: Math.floor(info.mtimeMs),
+      };
+    });
+    peer.handle("fs.list", async ({ uri }) => ({
+      entries: (await readdir(inside(uri), { withFileTypes: true })).map((each) => ({
+        name: each.name,
+        kind: each.isDirectory() ? "dir" : "file",
+        uri: `${uri}/${encodeURIComponent(each.name)}`,
+      })),
+    }));
+    peer.handle("ui.quickPick", () => ({ ids: null }));
+    peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
+      content: await readFile(inside(uri), encoding),
+      encoding,
+    }));
+    peer.handle("fs.write", async ({ uri, content, encoding = "utf8" }) => {
+      await writeFile(inside(uri), content, encoding);
+      return null;
+    });
+    const watchers = new Map();
+    peer.handle("fs.watch", ({ uri }) => {
+      const folder = inside(uri);
+      const watchId = `w${next++}`;
+      const watcher = watch(folder, (_event, name) => {
+        if (!name) return;
+        peer.notify("fs.changed", {
+          watchId,
+          root: pathToFileURL(root).href,
+          kind: "modified",
+          paths: [`${uri}/${encodeURIComponent(name)}`],
+        });
+      });
+      watchers.set(watchId, watcher);
+      socket.on("close", () => watcher.close());
+      return { watchId };
+    });
+    peer.handle("fs.unwatch", ({ watchId }) => watchers.get(watchId)?.close() ?? null);
+    // A stand-in for Graft: line 2 of any file is "changed".
+    peer.handle("providers.call", ({ params }) => ({
+      hunks: params.path.endsWith("g.txt")
+        ? [
+            {
+              newStart: 2,
+              newCount: 1,
+              lines: [
+                { kind: "removed", text: "was" },
+                { kind: "added", text: "is" },
+              ],
+            },
+          ]
+        : [],
+    }));
+    peer.handle("ui.confirm", () => ({ confirmed: true }));
+    peer.handle("terminal.open", ({ cwd }) => {
+      const folder = realpathSync(fileURLToPath(cwd));
+      if (folder !== root && !folder.startsWith(root + sep)) {
+        throw new RpcError(-32000, "outside the project");
+      }
+      const terminalId = `t${next++}`;
+      // FR-8: a cleaned environment, not everything this process happens to hold.
+      const env = Object.fromEntries(
+        ["HOME", "PATH", "USER", "LANG", "TMPDIR"].flatMap((k) =>
+          process.env[k] ? [[k, process.env[k]]] : [],
+        ),
+      );
+      const terminal = pty.spawn(shell, [], {
+        name: "xterm-256color",
+        cwd: folder,
+        env: { LANG: "en_US.UTF-8", ...env },
+      });
+      terminals.set(terminalId, terminal);
+      terminal.onData((data) => peer.notify("terminal.data", { terminalId, data }));
+      terminal.onExit(({ exitCode }) => {
+        terminals.delete(terminalId);
+        peer.notify("terminal.exit", { terminalId, code: exitCode });
+      });
+      return { terminalId };
+    });
+    peer.handle("terminal.write", ({ terminalId, data }) => find(terminalId).write(data) ?? null);
+    peer.handle("terminal.resize", ({ terminalId, cols, rows }) => {
+      find(terminalId).resize(cols, rows);
+      return null;
+    });
+    peer.handle("terminal.close", ({ terminalId }) => find(terminalId).kill() ?? null);
+    socket.on("close", () => {
+      for (const terminal of terminals.values()) terminal.kill();
+    });
+    latest = peer;
+    void peer.request("initialize", { theme: {} }).catch(() => {});
+  });
+
+  return {
+    url,
+    // What the host asks of the view, such as `lifecycle.saveState`.
+    request: (method, params) => latest.request(method, params),
+    notify: (method, params) => latest.notify(method, params),
+    close: () => {
+      for (const socket of sockets.clients) socket.terminate();
+      server.close();
+    },
+  };
+}

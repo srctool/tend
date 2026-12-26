@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+// The terminal panel: tabs over the host's PTY (FR-7, FR-8).
+
+import { connectView, type Transport, windowTransport } from "@srctool/sprout";
+import { applyTheme, en, FALLBACK, isDark, Runs } from "@srctool/tend-shared";
+
+import "@xterm/xterm/css/xterm.css";
+
+import { Panel } from "./panel.js";
+import { connectTerminals } from "./session.js";
+import { commandLine, runTools } from "./tools.js";
+
+// The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
+const host = globalThis as unknown as { tendTransport?: Transport; tendSpike?: unknown };
+const croft = connectView(host.tendTransport ?? windowTransport());
+const terminals = connectTerminals(croft);
+
+function colors(tokens: Record<string, string>) {
+  const fallback = FALLBACK[isDark(tokens) ? "dark" : "light"];
+  const pick = (name: string) => tokens[name] ?? (fallback[name] as string);
+  return {
+    background: pick("--camo-color-surface"),
+    foreground: pick("--camo-color-on-surface"),
+    cursor: pick("--camo-color-primary"),
+  };
+}
+
+let ready: (panel: Panel) => void;
+const whenReady = new Promise<Panel>((resolve) => {
+  ready = resolve;
+});
+
+const callTool = runTools({
+  runs: new Runs(async (command, opts, events) =>
+    (await whenReady).run(commandLine(command, opts.env), opts, events),
+  ),
+  roots: async () => {
+    const { project } = await croft.request("projects.active");
+    if (!project) return [];
+    return (await croft.request("projects.roots", { projectId: project.id })).roots;
+  },
+});
+croft.handle("mcp.call", async (params) => {
+  const { tool, input } = params as { tool: string; input: unknown };
+  return { output: (await callTool(tool, input)) as never };
+});
+
+const NEW_TERMINAL = "srctool.tend.terminal.new";
+const execute = (params: unknown) => {
+  // Another view's commands arrive here too.
+  if ((params as { id: string }).id === NEW_TERMINAL) void whenReady.then((panel) => panel.add());
+};
+croft.onNotification("commands.execute", execute);
+croft.handle("commands.execute", async (params) => {
+  execute(params);
+  return null;
+});
+croft
+  .request("commands.register", { id: NEW_TERMINAL, title: en.terminal.newTerminal })
+  .catch(() => {});
+
+async function start(): Promise<void> {
+  const { theme } = await croft.ready;
+  applyTheme(document.documentElement, theme);
+  let panel: Panel | undefined;
+  let current = theme;
+  croft.onNotification("theme.changed", (params) => {
+    ({ tokens: current } = params as { tokens: Record<string, string> });
+    applyTheme(document.documentElement, current);
+    panel?.setTheme(colors(current));
+  });
+  const parent = document.getElementById("terminal") as HTMLElement;
+
+  const { project } = await croft.request("projects.active");
+  if (!project) return void parent.append(en.terminal.noProject);
+  const { roots } = await croft.request("projects.roots", { projectId: project.id });
+  if (roots.length === 0) return void parent.append(en.terminal.noFolder);
+
+  panel = new Panel(parent, terminals, roots, colors(current));
+  ready(panel);
+  host.tendSpike = await panel.add();
+}
+
+void start();
