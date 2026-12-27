@@ -79,6 +79,11 @@ const callTool = runTools({
     croft.request("companions.show", { viewId: "terminals" }).catch(() => {});
     return run;
   }),
+  problems: (path) =>
+    croft.request("sidecar.call", {
+      method: "tend.lsp.problems",
+      params: path === undefined ? {} : { path },
+    }),
   roots: async () => {
     const { project } = await croft.request("projects.active");
     if (!project) return [];

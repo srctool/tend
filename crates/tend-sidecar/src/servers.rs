@@ -6,8 +6,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
 use serde_json::{Value, json};
@@ -89,14 +89,56 @@ fn text<'a>(value: &'a Value, name: &str) -> Result<&'a str, RpcError> {
         .ok_or_else(|| RpcError::invalid(format!("{name} is needed")))
 }
 
+/// The last diagnostics of each file a server has spoken of.
+type Problems = Arc<Mutex<BTreeMap<String, Value>>>;
+
+const SEVERITY: [&str; 4] = ["error", "warning", "info", "hint"];
+
+/// `tend_problems`: every item, or those of `path`, which may be an address or end one.
+fn listed(problems: &Problems, path: Option<&str>) -> Value {
+    let wanted = path.map(|path| path.trim_start_matches("./"));
+    let held = problems.lock().unwrap_or_else(PoisonError::into_inner);
+    let items: Vec<Value> = held
+        .iter()
+        .filter(|(uri, _)| {
+            wanted
+                .is_none_or(|wanted| uri.as_str() == wanted || uri.ends_with(&format!("/{wanted}")))
+        })
+        .flat_map(|(uri, items)| {
+            items.as_array().into_iter().flatten().map(move |item| {
+                let severity = item["severity"].as_u64().unwrap_or(1).clamp(1, 4);
+                json!({
+                    "path": uri,
+                    "line": item["range"]["start"]["line"].as_u64().unwrap_or(0) + 1,
+                    "severity": SEVERITY[usize::try_from(severity - 1).unwrap_or(0)],
+                    "message": item["message"],
+                    "source": item["source"],
+                })
+            })
+        })
+        .collect();
+    json!({ "items": items })
+}
+
 /// Servers report here; what matters to views goes on as an event.
-fn forward(host: Arc<Host>, roots: Roots, notifications: Receiver<Notification>) {
+fn forward(
+    host: Arc<Host>,
+    roots: Roots,
+    problems: Problems,
+    notifications: Receiver<Notification>,
+) {
     std::thread::spawn(move || {
         for Notification { method, mut params } in notifications {
             if method != "textDocument/publishDiagnostics" {
                 continue;
             }
             roots.rewrite(&mut params, Roots::to_croft);
+            if let Some(uri) = params["uri"].as_str() {
+                problems
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert(uri.to_owned(), params["diagnostics"].clone());
+            }
             let payload = json!({ "path": params["uri"], "items": params["diagnostics"] });
             // A refused event is not worth ending diagnostics over.
             let _ = host.request(
@@ -111,6 +153,7 @@ pub struct Servers {
     host: Arc<Host>,
     extensions: Vec<Extension>,
     launcher: Launcher,
+    problems: Problems,
     /// Keyed by `serverId`: the language and the root's address.
     workers: BTreeMap<String, (Sender<Job>, JoinHandle<()>)>,
 }
@@ -121,6 +164,7 @@ impl Servers {
             host,
             extensions,
             launcher,
+            problems: Problems::default(),
             workers: BTreeMap::new(),
         }
     }
@@ -133,6 +177,11 @@ impl Servers {
                 self.document(&id, method, params)
             }
             "tend.lsp.request" => self.request(&id, params),
+            "tend.lsp.problems" => {
+                let found = listed(&self.problems, params["path"].as_str());
+                self.host.reply(&id, Ok(found));
+                Ok(())
+            }
             _ => Err(RpcError::new(-32601, format!("no method {method}"))),
         };
         if let Err(error) = done {
@@ -190,6 +239,7 @@ impl Servers {
     ) -> (Sender<Job>, JoinHandle<()>) {
         let (jobs, queue) = mpsc::channel::<Job>();
         let (host, launcher) = (Arc::clone(&self.host), Arc::clone(&self.launcher));
+        let problems = Arc::clone(&self.problems);
         let thread = std::thread::spawn(move || {
             let started = host
                 .request("fs.localPath", json!({ "uri": root }))
@@ -197,7 +247,7 @@ impl Servers {
                     let path = PathBuf::from(text(&answer["path"], "path")?);
                     let roots = Roots::new(&root, &path.to_string_lossy());
                     let (notify, notifications) = mpsc::channel();
-                    forward(Arc::clone(&host), roots.clone(), notifications);
+                    forward(Arc::clone(&host), roots.clone(), problems, notifications);
                     let launch = launcher(&command, &args, &path);
                     let session = Session::start(launch, roots.file_root().to_owned(), notify)
                         .map_err(failed)?;

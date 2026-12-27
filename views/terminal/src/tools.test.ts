@@ -23,7 +23,14 @@ function tools(spawn?: Spawn) {
         return { write: async () => {}, stop: async () => events.exit(0) };
       }),
   );
-  return { call: runTools({ runs, roots: async () => [ROOT] }), started };
+  return {
+    call: runTools({
+      problems: async (path) => ({ items: [], path }),
+      runs,
+      roots: async () => [ROOT],
+    }),
+    started,
+  };
 }
 
 test("NFR-5 cwd outside the project is refused", async () => {

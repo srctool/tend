@@ -49,9 +49,11 @@ function count(input: Record<string, unknown>, name: string): number | undefined
 export interface ToolContext {
   runs: Runs;
   roots(): Promise<readonly string[]>;
+  /** The language servers' diagnostics, from the sidecar (FR-18). */
+  problems(path?: string): Promise<unknown>;
 }
 
-export function runTools({ runs, roots }: ToolContext) {
+export function runTools({ runs, roots, problems }: ToolContext) {
   type Tool = (input: Record<string, unknown>, caller?: McpCaller) => Promise<unknown>;
   const tools: Record<string, Tool> = {
     async run(input, caller) {
@@ -75,6 +77,9 @@ export function runTools({ runs, roots }: ToolContext) {
         ...(caller ? { by: caller.agent } : {}),
       });
       return { runId: run.id, tab: run.name };
+    },
+    async problems(input) {
+      return problems(input.path === undefined ? undefined : text(input, "path"));
     },
     async output(input) {
       return runs.read(text(input, "runId"), count(input, "since"), count(input, "tail"));

@@ -4,7 +4,7 @@
 // Completion, hover, problems and Reformat Code (FR-18) for a file with a language server.
 
 import { autocompletion, type CompletionContext } from "@codemirror/autocomplete";
-import { lintGutter, setDiagnostics } from "@codemirror/lint";
+import { lintGutter, nextDiagnostic, previousDiagnostic, setDiagnostics } from "@codemirror/lint";
 import { EditorState, type Extension, Prec } from "@codemirror/state";
 import { type EditorView, hoverTooltip, keymap } from "@codemirror/view";
 
@@ -89,7 +89,14 @@ export function lspExtensions(uri: string, lsp: Lsp): Extension {
         },
       };
     }),
-    Prec.high(keymap.of([{ key: "Mod-Alt-l", run: reformat, preventDefault: true }])),
+    Prec.high(
+      keymap.of([
+        { key: "Mod-Alt-l", run: reformat, preventDefault: true },
+        // IntelliJ's next and previous highlighted error.
+        { key: "F2", run: nextDiagnostic, preventDefault: true },
+        { key: "Shift-F2", run: previousDiagnostic, preventDefault: true },
+      ]),
+    ),
   ];
 }
 
