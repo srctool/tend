@@ -9,6 +9,15 @@ icon = "icon.svg"
 [updates]
 source = "github:srctool/tend"
 
+# Only the `lsp` part starts it (TD-1). One binary per target, as a package carries it.
+[sidecar.command]
+aarch64-apple-darwin = "sidecar/aarch64-apple-darwin/tend-sidecar"
+x86_64-apple-darwin = "sidecar/x86_64-apple-darwin/tend-sidecar"
+aarch64-pc-windows-msvc = "sidecar/aarch64-pc-windows-msvc/tend-sidecar.exe"
+x86_64-pc-windows-msvc = "sidecar/x86_64-pc-windows-msvc/tend-sidecar.exe"
+aarch64-unknown-linux-gnu = "sidecar/aarch64-unknown-linux-gnu/tend-sidecar"
+x86_64-unknown-linux-gnu = "sidecar/x86_64-unknown-linux-gnu/tend-sidecar"
+
 [[parts]]
 id = "editor"
 required = true
@@ -22,6 +31,13 @@ permissions = { terminal = true }
 
 [[parts]]
 id = "git-gutter"
+
+# Language intelligence (FR-14): the sidecar reads the project's files itself and runs the
+# language servers. Kotlin's server joins when Croft can download it (croft#306).
+[[parts]]
+id = "lsp"
+memory = { sidecar = "200MB" }
+permissions = { fs = { direct = ["project"] }, process = ["dart", "sourcekit-lsp", "xcodebuild"] }
 
 # Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
 [interfaces]
