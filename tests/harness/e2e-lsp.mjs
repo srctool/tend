@@ -82,6 +82,19 @@ try {
   await page.keyboard.press("Meta+s");
   await until(async () => (await readFile(file, "utf8")).includes('  int count = "no";'));
 
+  // FR-20, FR-22: to the declaration and its usages, and back.
+  await page.locator(".cm-line", { hasText: "count;" }).click();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+  const cursorLine = () => page.locator(".cm-activeLine").first().innerText();
+  await page.keyboard.press("Meta+b");
+  await until(async () => (await cursorLine()).includes("int count"));
+  await page.keyboard.press("Meta+[");
+  await until(async () => (await cursorLine()).includes("count;"));
+  await page.keyboard.press("Alt+F7");
+  await until(async () => (await page.locator(".results li").count()) === 1);
+  await page.keyboard.press("Enter");
+
   assert.deepEqual(errors, []);
   console.log("lsp e2e: ok");
 } finally {

@@ -61,6 +61,7 @@ const ready = croft.ready.then(async ({ theme }) => {
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
     lsp,
+    read: async (uri) => (await croft.request("fs.read", { uri, encoding: "utf8" })).content,
     client: croft as unknown as WatchClient,
     hunks: scmHunks(croft as unknown as ScmClient),
     openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
@@ -107,6 +108,11 @@ connectMenu(croft as unknown as CommandClient, () => {
       split: () => editor.splitEditor(),
       goToLine: () => editor.edit("goToLine"),
       commentLine: () => editor.edit("commentLine"),
+      goToDeclaration: () => editor.navigate("goToDeclaration"),
+      goToImplementation: () => editor.navigate("goToImplementation"),
+      findUsages: () => editor.navigate("findUsages"),
+      back: () => editor.navigate("back"),
+      forward: () => editor.navigate("forward"),
     }
   );
 });

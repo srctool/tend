@@ -8,6 +8,16 @@ export const en = {
     current: "open now",
     noSwitch: "Couldn't switch from Tend. Open the worktree's folder in Croft.",
   },
+  navigation: {
+    declaration: "Declaration",
+    implementation: "Implementations",
+    usages: "Usages",
+    back: "Back",
+    forward: "Forward",
+    close: "Close",
+    none: (what: string) => `No ${what.toLowerCase()} found.`,
+    found: (what: string, count: number) => `${what} (${count})`,
+  },
   editor: {
     empty: "Open a file from the tree.",
     close: (name: string) => `Close ${name}`,

@@ -4,7 +4,7 @@
 import { moveLineDown, moveLineUp, redo, toggleBlockComment } from "@codemirror/commands";
 import { type Extension, Prec, type StateCommand } from "@codemirror/state";
 import { type Command, keymap } from "@codemirror/view";
-import { type ActionId, KEYMAP, type Platform } from "@srctool/tend-shared";
+import { type ActionId, KEYMAP, type NavigationId, type Platform } from "@srctool/tend-shared";
 
 import { deleteLines, duplicate, lineComment } from "./lines.js";
 import { find, goToLine, replace } from "./search.js";
@@ -21,7 +21,7 @@ export const viewCommands = { find, replace, goToLine } satisfies Record<string,
 
 /** `saveAll` is the workspace's: it saves files, not the text of one editor. */
 export const commands: Record<
-  Exclude<ActionId, "saveAll" | keyof typeof viewCommands>,
+  Exclude<ActionId, "saveAll" | NavigationId | keyof typeof viewCommands>,
   StateCommand
 > = {
   duplicate,
@@ -48,11 +48,11 @@ export function editorKeymap(on: Platform): Extension {
     selectionSteps,
     Prec.high(
       keymap.of(
-        KEYMAP.flatMap((binding) =>
-          binding.id === "saveAll"
-            ? []
-            : [{ key: binding[on], run: all[binding.id], preventDefault: true }],
-        ),
+        KEYMAP.flatMap((binding) => {
+          // Saving and navigating are the workspace's.
+          const run = (all as Record<string, Command | undefined>)[binding.id];
+          return run ? [{ key: binding[on], run, preventDefault: true }] : [];
+        }),
       ),
     ),
   ];
