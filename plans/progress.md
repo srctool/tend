@@ -128,3 +128,5 @@
 - Ruling: language extensions are read from `--extensions <folder>` (development only) until croft#305 — keeps TD-3 — cost if wrong: the flag is deleted.
 - 2026-12-28: the user approved `fs.direct` and `process.spawn` for the `lsp` part ("Yes", to that question). M2-1 (#27): the part, `[sidecar]` and per-target packaging.
 - Ruling: the process permission names `dart`, `sourcekit-lsp` and `xcodebuild`; Kotlin's server is added with croft#306 — only what is run today — cost if wrong: one manifest line.
+- 2026-12-28: M2-5 (#35): errors, completion, hover and Reformat Code in the editor. `pnpm e2e:lsp` passes against the real Dart server (not run in Croft; Swift not tried).
+- Ruling: snippet placeholders are written as plain text, without tab stops — simpler — cost if wrong: add CodeMirror snippets.
