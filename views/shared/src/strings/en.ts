@@ -6,7 +6,7 @@ export const en = {
   worktree: {
     placeholder: "Worktrees",
     current: "open now",
-    noSwitch: "Croft can't switch projects from Tend yet. Open the worktree's folder in Croft.",
+    noSwitch: "Couldn't switch from Tend. Open the worktree's folder in Croft.",
   },
   editor: {
     empty: "Open a file from the tree.",

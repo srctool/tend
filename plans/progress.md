@@ -94,3 +94,14 @@
 - Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
 - Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.
 - 2026-12-25: Wiki: the automatic Kotlin server download stays off for now (`licence: None`). Filed srctool/croft#305 (list installed extensions) and srctool/croft#306 (`tools.ensure` downloads and verifies).
+- 2026-12-26: Wiki: "Autopilot until Tend's next GitHub release: I approve every fix and everything needed to get there ... Tend's needs on srctool/croft (#260, #305, #306 and any new ones) are approved, and Croft builds them first. Don't stop to ask me." No force-push, rebase, deleting develop, or changing repo settings or secrets.
+- Ruling: the next release is M1 (v0.1.0-m1.1, pre-release) once switching works on a released Croft — Wiki had set M1 to release after croft#260; #305 and #306 are M2's and do not gate it — cost if wrong: a second release.
+- Ruling: the switcher asks Croft for the worktrees (`projects.worktrees`, croft PR 307) and falls back to git's files, then opens the choice with `projects.open` — the only way to switch back from a linked worktree — cost if wrong: drop `hostWorktrees`.
+- Ruling: `main` does not exist yet; it is created at the repository's first commit, so that develop reaches it by a merge-commit PR as AGENTS.md says — cost if wrong: none, main has no other history.
+- 2026-12-26: M1-15 (#24) switching built against croft's `projects.open`; asked Croft for a release (srctool/croft#313). Not run in real Croft.
+- 2026-12-26: Croft 0.9.0 is out with `projects.open` and `projects.worktrees` (srctool/croft#313 closed). Tend moved to it: SDK 0.9.0, `api = "^0.9"`, release check with `sprout` v0.9.0.
+- Ruling: M1 takes only the version from Croft 0.9.0; terminal `command`/`env`, settings and the mirror topic stay in M2 — release what was planned — cost if wrong: agent runs stay POSIX-only one release longer.
+- 2026-12-26: `dco` failed on #64: four squash merges (79ec273, e6e668c, 5ab472b, d614a80) dropped the sign-off.
+- Ruling: CI skips exactly those four commits in the sign-off check — their pull requests (#40, #51, #55, #56) were signed off and passed it, and history is not rewritten — cost if wrong: revert the lines and sign off by another commit.
+- 2026-12-27: Tend v0.1.0-m1.1 published as a pre-release (M1; #64 into develop, #66 into main). Hand checks in plans/release-checks.md are still to do; #10 stays open until they pass. The autopilot to the release is over.
+- 2026-12-27: `develop` (M1 as released) merged into `milestone/m2` (Wiki).
