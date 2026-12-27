@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- A terminal that does not start now says why. In a new project, trust the folder first: Croft Settings › Permissions.
 - A file tree beside the editor: Croft 0.9.0 draws none. Arrow keys move, Enter or a double click opens, right click for Croft's file menu.
 
 ## 0.1.0-m1.1
