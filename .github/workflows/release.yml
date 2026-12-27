@@ -2,7 +2,7 @@
 # Releases: a tag `v<semver>` packs one unsigned `.sprout`, validates it on macOS, Windows and
 # Linux and attaches it, with SHA256SUMS, to a draft GitHub release that is published by hand. A
 # manual run, or a pull request that touches the packaging, does everything except the release.
-# Tend has no sidecar before M2, so one file serves all three; the sidecar will need one per target.
+# The sidecar is built for each target first; the one file carries them all.
 name: release
 
 on:
@@ -10,7 +10,7 @@ on:
     tags: ["v*"]
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/release.yml, scripts/pack-sprout.py, sprout.toml]
+    paths: [.github/workflows/release.yml, scripts/pack-sprout.py, sprout.toml, Cargo.lock, "crates/**"]
 
 permissions:
   contents: read
@@ -20,7 +20,43 @@ env:
   CROFT_TAG: v0.9.0
 
 jobs:
+  sidecar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-latest, target: aarch64-pc-windows-msvc }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          cargo build --release --locked -p tend-sidecar --target "$TARGET"
+          mkdir -p "sidecar/$TARGET"
+          exe=""; case "$TARGET" in *windows*) exe=".exe" ;; esac
+          cp "target/$TARGET/release/tend-sidecar$exe" "sidecar/$TARGET/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-${{ matrix.target }}
+          path: sidecar
+          if-no-files-found: error
+
   pack:
+    needs: sidecar
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +69,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sidecar-*
+          path: sidecar
+          merge-multiple: true
       - name: Pack
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}

@@ -24,3 +24,4 @@ target/
 tests/fixtures/large/
 dist-sprout/
 unpacked/
+sidecar/

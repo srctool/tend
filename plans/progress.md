@@ -126,3 +126,5 @@
 - Ruling: `didOpen`/`didChange`/`didClose` also take `serverId`, in LSP's shapes — a server per language and root needs naming — cost if wrong: views change with the protocol note.
 - Ruling: `serverId` is the language and root, so starting twice reuses the server — cost if wrong: one server too few.
 - Ruling: language extensions are read from `--extensions <folder>` (development only) until croft#305 — keeps TD-3 — cost if wrong: the flag is deleted.
+- 2026-12-28: the user approved `fs.direct` and `process.spawn` for the `lsp` part ("Yes", to that question). M2-1 (#27): the part, `[sidecar]` and per-target packaging.
+- Ruling: the process permission names `dart`, `sourcekit-lsp` and `xcodebuild`; Kotlin's server is added with croft#306 — only what is run today — cost if wrong: one manifest line.
