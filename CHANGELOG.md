@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- File structure (Mod+F12), type hierarchy (Ctrl+H) and call hierarchy (Ctrl+Alt+H).
 - Go to declaration (Mod+B or Mod+click), implementations (Mod+Alt+B), usages (Alt+F7), and Back and Forward.
 - For Dart, Swift and Objective-C: errors, completion, hover and Reformat Code (Alt+Mod+L), next and previous error (F2, Shift+F2), and the agent tool `tend_problems`. The new language part reads project files and runs `dart`, `sourcekit-lsp` and `xcodebuild`; in Croft it also waits on language extensions (croft#305).
 - A Terminals companion shows the panel's terminals beside other sprouts, and opens when an agent starts a run.

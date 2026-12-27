@@ -134,3 +134,5 @@
 - 2026-12-28: M2-6 (#31) and M2-7 (#32): declaration, implementations, usages, Back and Forward. Dart only tried.
 - Ruling: the results list (T12) is in the editor view, not `views/navigation` — no cross-view state — cost if wrong: move one file.
 - Ruling: go-to-line and file opens are not remembered by Back, only navigation jumps — cost if wrong: push in two more places.
+- 2026-12-28: M2-8 (#33) and M2-9 (#34): type and call hierarchy, file structure. Dart only tried.
+- Ruling: structure and hierarchies are lists in the editor view, not `views/structure` or `views/navigation`; structure follows the cursor while open — as for usages — cost if wrong: move to views of their own.
