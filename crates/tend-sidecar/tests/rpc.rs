@@ -25,7 +25,8 @@ fn server() -> Launch {
                     let reply = match (message["method"].as_str(), message.get("id")) {
                         (Some("textDocument/didOpen"), _) => json!({ "jsonrpc": "2.0",
                             "method": "textDocument/publishDiagnostics",
-                            "params": { "uri": uri, "diagnostics": [{ "message": "no" }] } }),
+                            "params": { "uri": uri, "diagnostics": [{ "message": "no",
+                                "range": { "start": { "line": 0, "character": 0 } } }] } }),
                         (Some("textDocument/definition"), Some(id)) => json!({ "jsonrpc": "2.0",
                             "id": id, "result": [{ "uri": uri }] }),
                         (_, Some(id)) => json!({ "jsonrpc": "2.0", "id": id,
@@ -149,6 +150,14 @@ fn fr14_serves_a_view_through_croft() {
     }
     assert_eq!(croft.events[0]["topic"], "srctool.tend.lsp.diagnostics");
     assert_eq!(croft.events[0]["payload"]["path"], uri);
+
+    // FR-18 lists by path, with lines counted from 1.
+    let listed = croft.ask(8, "tend.lsp.problems", json!({ "path": "lib/main.dart" }));
+    assert_eq!(listed["result"]["items"][0]["path"], uri);
+    assert_eq!(listed["result"]["items"][0]["line"], 1);
+    assert_eq!(listed["result"]["items"][0]["severity"], "error");
+    let other = croft.ask(9, "tend.lsp.problems", json!({ "path": "other.dart" }));
+    assert_eq!(other["result"]["items"], json!([]));
 
     let rename = croft.ask(
         5,

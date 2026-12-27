@@ -113,6 +113,14 @@ title = "Stop a run"
 kind = "act"
 input = "protocol/schema/tend_stop.json"
 
+# FR-18: what the language servers report, for agents.
+[[contributes.mcpTools]]
+name = "problems"
+part = "lsp"
+title = "Errors and warnings in the project's open files"
+kind = "read"
+input = "protocol/schema/tend_problems.json"
+
 # Settings › Tend. The defaults are those of views/shared/src/prefs.ts.
 [[contributes.settings]]
 part = "editor"

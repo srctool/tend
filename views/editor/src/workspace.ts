@@ -15,6 +15,8 @@ import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark, setPrefs } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
 import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
+import type { Lsp } from "./lsp/client.js";
+import { lspExtensions, showProblems } from "./lsp/extension.js";
 import { positionAt } from "./opener.js";
 import { fileName, saveAll } from "./save.js";
 import { mirror, Panes, paneKey, replaceWith } from "./split.js";
@@ -52,6 +54,8 @@ export interface WorkspaceOptions {
   /** The changed lines of a file, or undefined when nobody can tell. */
   hunks(uri: string): Promise<Hunk[] | undefined>;
   dark: boolean;
+  /** Absent in tests that do not need languages. */
+  lsp?: Lsp;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -79,6 +83,8 @@ export class Workspace {
   readonly #watches: Watches;
   readonly #compare = new Compartment();
   readonly #git = new Compartment();
+  /** The last diagnostics of each file, for panes that show it later. */
+  readonly #problems = new Map<string, unknown>();
   /** The files whose unsaved edits are shown against what is on disk. */
   readonly #comparing = new Set<string>();
 
@@ -102,6 +108,13 @@ export class Workspace {
 
   report(message: string): void {
     this.#status.textContent = message;
+  }
+
+  diagnostics(uri: string, items: unknown): void {
+    this.#problems.set(uri, items);
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) showProblems(pane.view, items);
+    }
   }
 
   /** Files that may have changed on disk; without a list, every open one. */
@@ -128,6 +141,7 @@ export class Workspace {
     for (const pane of this.#panes) {
       if (pane.key?.endsWith(` ${uri}`)) pane.view.dispatch(spec);
     }
+    this.#options.lsp?.change(uri, () => doc.text.toString());
   }
 
   /**
@@ -247,6 +261,8 @@ export class Workspace {
     this.layout = closeTab(this.layout, uri, group);
     if (!isShown(this.layout, uri)) {
       this.#options.store.close(uri);
+      this.#options.lsp?.close(uri);
+      this.#problems.delete(uri);
       for (const map of [this.#states.states, this.#positions]) {
         for (const key of map.keys()) if (key.endsWith(` ${uri}`)) map.delete(key);
       }
@@ -343,6 +359,7 @@ export class Workspace {
       if (!spec) continue;
       const wasDirty = this.#options.store.dirty(uri);
       this.#options.store.update(uri, tr.newDoc);
+      this.#options.lsp?.change(uri, () => tr.newDoc.toString());
       const shown = this.#panes.flatMap((other) => (other.key ? [other.key] : []));
       this.#states.apply(uri, spec, shown);
       for (const other of this.#panes) {
@@ -404,7 +421,10 @@ export class Workspace {
                     editorExtensions({ filename: "", dark: this.#dark }),
                     EditorState.readOnly.of(true),
                   ]
-                : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+                : [
+                    editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+                    this.#options.lsp ? lspExtensions(uri, this.#options.lsp) : [],
+                  ],
             ],
           }),
     );
@@ -412,6 +432,8 @@ export class Workspace {
     setPrefs(pane.view, this.#prefs);
     this.#comparing.delete(uri);
     pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
+    if (!this.#large(uri)) this.#options.lsp?.open(uri, doc.text.toString());
+    if (this.#problems.has(uri)) showProblems(pane.view, this.#problems.get(uri));
     void this.#mark(uri);
     if (position) {
       pane.view.requestMeasure({

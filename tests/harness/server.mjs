@@ -5,6 +5,7 @@
 // which Croft's fake host does not have. It runs a shell for whoever holds the token, so
 // it listens on this machine only and checks the page's origin.
 
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -42,7 +43,43 @@ const client = (token) => `<script>
   };
 </script>`;
 
-export async function startHarness({ view, project, shell = process.env.SHELL ?? "/bin/sh" }) {
+/** The sprout's sidecar as a child process, framed like LSP, with the host methods it asks for. */
+function startSidecar([command, ...args], publish) {
+  const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
+  let held = Buffer.alloc(0);
+  const peer = new RpcPeer({
+    send: (message) => {
+      const body = Buffer.from(JSON.stringify(message));
+      child.stdin.write(`Content-Length: ${body.length}\r\n\r\n`);
+      child.stdin.write(body);
+    },
+    onMessage: (listener) =>
+      child.stdout.on("data", (chunk) => {
+        held = Buffer.concat([held, chunk]);
+        for (let end = held.indexOf("\r\n\r\n"); end >= 0; end = held.indexOf("\r\n\r\n")) {
+          const length = Number(/Content-Length: (\d+)/i.exec(held.subarray(0, end))[1]);
+          if (held.length < end + 4 + length) return;
+          listener(JSON.parse(held.subarray(end + 4, end + 4 + length)));
+          held = held.subarray(end + 4 + length);
+        }
+      }),
+    onClose: (listener) => child.on("close", listener),
+    close: () => child.kill(),
+  });
+  peer.handle("fs.localPath", ({ uri }) => ({ path: fileURLToPath(uri) }));
+  peer.handle("events.publish", ({ topic, payload }) => {
+    publish("events.event", { topic, payload });
+    return null;
+  });
+  return { peer, close: () => child.kill() };
+}
+
+export async function startHarness({
+  view,
+  project,
+  shell = process.env.SHELL ?? "/bin/sh",
+  sidecar: command,
+}) {
   const root = realpathSync(project);
   const token = randomBytes(24).toString("hex");
   const { server, url } = await serve(view, { inject: client(token) });
@@ -64,6 +101,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
   const broadcast = (method, params) => {
     for (const each of peers) each.notify(method, params);
   };
+  const sidecar = command && startSidecar(command, broadcast);
   sockets.on("connection", (socket) => {
     const mine = new Set();
     const peer = new RpcPeer({
@@ -110,6 +148,9 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     peers.add(peer);
     socket.on("close", () => peers.delete(peer));
     peer.handle("events.subscribe", () => null);
+    if (sidecar) {
+      peer.handle("sidecar.call", ({ method, params }) => sidecar.peer.request(method, params));
+    }
     peer.handle("events.publish", ({ topic, payload }) => {
       broadcast("events.event", { topic, payload });
       return null;
@@ -210,6 +251,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     request: (method, params) => latest.request(method, params),
     notify: (method, params) => latest.notify(method, params),
     close: () => {
+      sidecar?.close();
       for (const socket of sockets.clients) socket.terminate();
       server.close();
     },

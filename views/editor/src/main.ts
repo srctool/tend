@@ -14,6 +14,7 @@ import {
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { DIAGNOSTICS, Lsp } from "./lsp/client.js";
 import { type CommandClient, connectMenu } from "./menu.js";
 import { createFile, newFileUri } from "./new-file.js";
 import { handleOpen } from "./opener.js";
@@ -33,6 +34,24 @@ const pill = worktreePill(
   croft as unknown as ScmClient,
   (message) => workspace?.report(message),
 );
+// The server of a file is the one for the project root it is in.
+const lsp = new Lsp(
+  (method, params) => croft.request("sidecar.call", { method, params: params as never }),
+  async (uri) => {
+    const { project } = await croft.request("projects.active");
+    if (!project) return;
+    const { roots } = await croft.request("projects.roots", { projectId: project.id });
+    return roots.find((root) => uri.startsWith(`${root.replace(/\/+$/, "")}/`));
+  },
+  (message) => workspace?.report(message),
+);
+croft.onNotification("events.event", (params) => {
+  const { topic, payload } = params as { topic: string; payload: unknown };
+  if (topic !== DIAGNOSTICS) return;
+  const { path, items } = payload as { path: string; items: unknown };
+  workspace?.diagnostics(path, items);
+});
+croft.request("events.subscribe", { topic: DIAGNOSTICS }).catch(() => {});
 let prefs = readPrefs(croft as unknown as SettingsClient);
 const ready = croft.ready.then(async ({ theme }) => {
   applyTheme(document.documentElement, theme);
@@ -41,6 +60,7 @@ const ready = croft.ready.then(async ({ theme }) => {
     root,
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
+    lsp,
     client: croft as unknown as WatchClient,
     hunks: scmHunks(croft as unknown as ScmClient),
     openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
