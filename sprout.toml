@@ -34,6 +34,13 @@ area = "main"
 title = "Tend"
 entry = "views/editor/dist/index.html"
 
+# FR-12: the panel's terminals beside another sprout.
+[[contributes.companions]]
+id = "terminals"
+part = "terminal"
+title = "Terminals"
+entry = "views/terminal/dist/companion.html"
+
 # Croft draws no file tree (ADR-71), so the side area is Tend's own.
 [[contributes.views]]
 id = "files"

@@ -26,6 +26,7 @@ import "@xterm/xterm/css/xterm.css";
 import { AGENT_COMMANDS } from "./mirror.js";
 import { Panel } from "./panel.js";
 import { connectTerminals } from "./session.js";
+import { HELLO, STATE } from "./shared.js";
 import { commandLine, runTools } from "./tools.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
@@ -48,10 +49,36 @@ const whenReady = new Promise<Panel>((resolve) => {
   ready = resolve;
 });
 
+/** FR-12: the companion asks for the tabs; from then on it is told when they change. */
+function shareWithCompanion(panel: Panel): void {
+  let watched = false;
+  let due: ReturnType<typeof setTimeout> | undefined;
+  const publish = () => {
+    due = undefined;
+    const payload = panel.snapshot() as never;
+    croft.request("events.publish", { topic: STATE, payload }).catch(() => {});
+  };
+  panel.changed = () => {
+    if (watched && due === undefined) due = setTimeout(publish, 50);
+  };
+  croft.onNotification("events.event", (params) => {
+    const { topic, payload } = params as { topic: string; payload: unknown };
+    if (topic === AGENT_COMMANDS) panel.mirror(payload as AgentCommandPayload);
+    if (topic === HELLO) {
+      watched = true;
+      panel.changed();
+    }
+  });
+  croft.request("events.subscribe", { topic: AGENT_COMMANDS }).catch(() => {});
+  croft.request("events.subscribe", { topic: HELLO }).catch(() => {});
+}
+
 const callTool = runTools({
-  runs: new Runs(async (command, opts, events) =>
-    (await whenReady).run(commandLine(command, opts.env), opts, events),
-  ),
+  runs: new Runs(async (command, opts, events) => {
+    const run = (await whenReady).run(commandLine(command, opts.env), opts, events);
+    croft.request("companions.show", { viewId: "terminals" }).catch(() => {});
+    return run;
+  }),
   roots: async () => {
     const { project } = await croft.request("projects.active");
     if (!project) return [];
@@ -104,11 +131,7 @@ async function start(): Promise<void> {
   });
   ready(panel);
   // Farmhand publishes what an agent ran itself; without Farmhand nothing ever arrives.
-  croft.onNotification("events.event", (params) => {
-    const { topic, payload } = params as { topic: string; payload: unknown };
-    if (topic === AGENT_COMMANDS) panel?.mirror(payload as AgentCommandPayload);
-  });
-  croft.request("events.subscribe", { topic: AGENT_COMMANDS }).catch(() => {});
+  shareWithCompanion(panel);
   host.tendSpike = await panel.add();
 }
 
