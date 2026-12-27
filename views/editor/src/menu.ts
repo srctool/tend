@@ -13,6 +13,11 @@ export interface MenuTarget {
   split(): void;
   goToLine(): void;
   commentLine(): void;
+  goToDeclaration(): void;
+  goToImplementation(): void;
+  findUsages(): void;
+  back(): void;
+  forward(): void;
 }
 
 /** `owner.area.verb`, as the host requires; the owner is the sprout's id. */
@@ -23,6 +28,19 @@ export const COMMANDS: Array<{ id: string; title: string; run: keyof MenuTarget 
   { id: "srctool.tend.editor.split", title: en.editor.split, run: "split" },
   { id: "srctool.tend.editor.goToLine", title: en.menu.goToLine, run: "goToLine" },
   { id: "srctool.tend.editor.commentLine", title: en.menu.commentLine, run: "commentLine" },
+  {
+    id: "srctool.tend.navigate.declaration",
+    title: en.navigation.declaration,
+    run: "goToDeclaration",
+  },
+  {
+    id: "srctool.tend.navigate.implementation",
+    title: en.navigation.implementation,
+    run: "goToImplementation",
+  },
+  { id: "srctool.tend.navigate.usages", title: en.navigation.usages, run: "findUsages" },
+  { id: "srctool.tend.navigate.back", title: en.navigation.back, run: "back" },
+  { id: "srctool.tend.navigate.forward", title: en.navigation.forward, run: "forward" },
 ];
 
 export interface CommandClient {

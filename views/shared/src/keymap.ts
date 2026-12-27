@@ -27,7 +27,23 @@ export const KEYMAP = [
   { id: "replace", mac: "Cmd-r", other: "Ctrl-r" },
   { id: "goToLine", mac: "Cmd-l", other: "Ctrl-g" },
   { id: "redo", mac: "Cmd-Shift-z", other: "Ctrl-Shift-z" },
+  { id: "goToDeclaration", mac: "Cmd-b", other: "Ctrl-b" },
+  { id: "goToImplementation", mac: "Cmd-Alt-b", other: "Ctrl-Alt-b" },
+  { id: "findUsages", mac: "Alt-F7", other: "Alt-F7" },
+  { id: "back", mac: "Cmd-[", other: "Ctrl-Alt-ArrowLeft" },
+  { id: "forward", mac: "Cmd-]", other: "Ctrl-Alt-ArrowRight" },
   { id: "saveAll", mac: "Cmd-s", other: "Ctrl-s" },
 ] as const satisfies readonly Binding[];
 
 export type ActionId = (typeof KEYMAP)[number]["id"];
+
+/** These leave the file or the editor, so they are the workspace's. */
+export const NAVIGATION = [
+  "goToDeclaration",
+  "goToImplementation",
+  "findUsages",
+  "back",
+  "forward",
+] as const satisfies readonly ActionId[];
+
+export type NavigationId = (typeof NAVIGATION)[number];

@@ -11,6 +11,12 @@
       #worktree { align-self: flex-start; margin: 2px 4px; padding: 2px 8px; border: 0; border-radius: 10px; background: var(--camo-color-surface-container-high, #2c313a); color: inherit; font: inherit; cursor: pointer; }
       #worktree[hidden] { display: none; }
       .status:empty { display: none; }
+      .results { flex: none; max-height: 35%; overflow: auto; border-top: 1px solid var(--camo-color-outline, #888); }
+      .results[hidden] { display: none; }
+      .results-head { display: flex; justify-content: space-between; padding: 2px 8px; }
+      .results ul { list-style: none; margin: 0; padding: 0; }
+      .results li button { display: flex; gap: 12px; width: 100%; padding: 2px 8px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+      .results li button:hover, .results li button:focus { background: var(--camo-color-surface-container, rgba(128,128,128,.2)); }
       .conflict { display: flex; gap: 8px; align-items: center; padding: 4px 8px; }
       .host { overflow: hidden; }
       .status { padding: 4px 8px; }

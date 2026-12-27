@@ -131,3 +131,6 @@
 - 2026-12-28: M2-5 (#35): errors, completion, hover and Reformat Code in the editor. `pnpm e2e:lsp` passes against the real Dart server (not run in Croft; Swift not tried).
 - Ruling: snippet placeholders are written as plain text, without tab stops — simpler — cost if wrong: add CodeMirror snippets.
 - Ruling: `tend_problems` asks the sidecar (`tend.lsp.problems`, not in 03 - Protocol) and lists only files a server has been told of — no whole-project analysis — cost if wrong: add workspace diagnostics.
+- 2026-12-28: M2-6 (#31) and M2-7 (#32): declaration, implementations, usages, Back and Forward. Dart only tried.
+- Ruling: the results list (T12) is in the editor view, not `views/navigation` — no cross-view state — cost if wrong: move one file.
+- Ruling: go-to-line and file opens are not remembered by Back, only navigation jumps — cost if wrong: push in two more places.
