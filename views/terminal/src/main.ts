@@ -3,7 +3,13 @@
 
 // The terminal panel: tabs over the host's PTY (FR-7, FR-8).
 
-import { connectView, type Transport, windowTransport } from "@srctool/sprout";
+import {
+  type AgentCommandPayload,
+  connectView,
+  type McpCaller,
+  type Transport,
+  windowTransport,
+} from "@srctool/sprout";
 import {
   applyTheme,
   en,
@@ -17,6 +23,7 @@ import {
 
 import "@xterm/xterm/css/xterm.css";
 
+import { AGENT_COMMANDS } from "./mirror.js";
 import { Panel } from "./panel.js";
 import { connectTerminals } from "./session.js";
 import { commandLine, runTools } from "./tools.js";
@@ -52,8 +59,8 @@ const callTool = runTools({
   },
 });
 croft.handle("mcp.call", async (params) => {
-  const { tool, input } = params as { tool: string; input: unknown };
-  return { output: (await callTool(tool, input)) as never };
+  const { tool, input, caller } = params as { tool: string; input: unknown; caller?: McpCaller };
+  return { output: (await callTool(tool, input, caller)) as never };
 });
 
 const NEW_TERMINAL = "srctool.tend.terminal.new";
@@ -96,6 +103,12 @@ async function start(): Promise<void> {
     panel?.setPrefs(prefs);
   });
   ready(panel);
+  // Farmhand publishes what an agent ran itself; without Farmhand nothing ever arrives.
+  croft.onNotification("events.event", (params) => {
+    const { topic, payload } = params as { topic: string; payload: unknown };
+    if (topic === AGENT_COMMANDS) panel?.mirror(payload as AgentCommandPayload);
+  });
+  croft.request("events.subscribe", { topic: AGENT_COMMANDS }).catch(() => {});
   host.tendSpike = await panel.add();
 }
 

@@ -116,3 +116,6 @@
 - 2026-12-27: M2-13 (#25): font size and family, tab size and shell as Croft settings, applied without reopening.
 - Ruling: tab size defaults to 2 and sets the indent too — the editor indented by 2 before — cost if wrong: change one default.
 - Ruling: the shell setting is for the terminals the user opens, not agent runs — `tend_run` writes a POSIX command line — cost if wrong: agent runs in the chosen shell.
+- 2026-12-27: M2-12 (#21): agent tabs named after the chat with the agent in the bar; a read-only tab per chat for `srctool.farmhand.agent.command`. Not run with Farmhand.
+- Ruling: a name the agent passed to `tend_run` wins over the chat's title — the agent knows what the run is — cost if wrong: one line in `tools.ts`.
+- Ruling: a mirror tab does not take the screen from the tab in use — cost if wrong: activate it.

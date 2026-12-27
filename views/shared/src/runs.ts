@@ -13,6 +13,8 @@ export interface RunOptions {
   cwd: string;
   name?: string;
   env?: Record<string, string>;
+  /** The agent that asked, as its client named it. */
+  by?: string;
 }
 
 export interface RunProcess {

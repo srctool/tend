@@ -40,7 +40,8 @@ export const en = {
   },
   terminal: {
     newTerminal: "New Terminal",
-    byAgent: "Started by an agent. You can type into it.",
+    byAgent: (agent = "an agent") => `Started by ${agent}. You can type into it.`,
+    mirrored: (agent: string) => `What ${agent} ran with its own shell. Read only.`,
     stop: "Stop",
     folder: "Folder for new terminals",
     none: "No terminals.",
