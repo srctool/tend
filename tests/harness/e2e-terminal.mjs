@@ -94,6 +94,20 @@ try {
   await page.getByRole("button", { name: "New Terminal", exact: true }).click();
   await until(async () => (await bar.count()) === 0);
 
+  // FR-11: what an agent ran itself has a read-only tab, named after the chat.
+  const ran = (output) =>
+    harness.notify("events.event", {
+      topic: "srctool.farmhand.agent.command",
+      payload: { agent: "claude", chat: { id: "c", title: "Fix login" }, command: "ls", output },
+    });
+  await ran("alpha\n");
+  await tab("Fix login").waitFor();
+  await tab("Fix login").click();
+  await ran("alpha\nbeta\n");
+  await until(async () => (await screen()).includes("beta"));
+  assert.equal((await screen()).match(/alpha/g).length, 1);
+  assert.match(await bar.innerText(), /Read only/);
+
   assert.deepEqual(errors, []);
   console.log("terminal e2e: ok");
 } finally {

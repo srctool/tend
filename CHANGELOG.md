@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Agent tabs are named after the chat, and what an agent runs with its own shell shows in a read-only tab (needs Farmhand).
 - Settings for the font, its size, the tab size and the terminal's shell (Croft Settings › Tend). They apply without reopening.
 - A terminal that does not start now says why. In a new project, trust the folder first: Croft Settings › Permissions.
 - A file tree beside the editor: Croft 0.9.0 draws none. Arrow keys move, Enter or a double click opens, right click for Croft's file menu.
