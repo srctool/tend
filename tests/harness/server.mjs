@@ -56,9 +56,16 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
 
   let latest;
   const opened = [];
+  // One sprout, several views: what the host tells the sprout reaches all of them.
+  const peers = new Set();
+  const terminals = new Map();
+  const shown = [];
+  let next = 1;
+  const broadcast = (method, params) => {
+    for (const each of peers) each.notify(method, params);
+  };
   sockets.on("connection", (socket) => {
-    const terminals = new Map();
-    let next = 1;
+    const mine = new Set();
     const peer = new RpcPeer({
       send: (message) => socket.readyState === 1 && socket.send(JSON.stringify(message)),
       onMessage: (listener) => socket.on("message", (data) => listener(JSON.parse(data))),
@@ -100,7 +107,17 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       return { opened: true };
     });
     peer.handle("settings.get", () => ({ value: null }));
+    peers.add(peer);
+    socket.on("close", () => peers.delete(peer));
     peer.handle("events.subscribe", () => null);
+    peer.handle("events.publish", ({ topic, payload }) => {
+      broadcast("events.event", { topic, payload });
+      return null;
+    });
+    peer.handle("companions.show", ({ viewId }) => {
+      shown.push(viewId);
+      return null;
+    });
     peer.handle("ui.quickPick", () => ({ ids: null }));
     peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
       content: await readFile(inside(uri), encoding),
@@ -162,10 +179,11 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
         env: { LANG: "en_US.UTF-8", ...env },
       });
       terminals.set(terminalId, terminal);
-      terminal.onData((data) => peer.notify("terminal.data", { terminalId, data }));
+      mine.add(terminal);
+      terminal.onData((data) => broadcast("terminal.data", { terminalId, data }));
       terminal.onExit(({ exitCode }) => {
         terminals.delete(terminalId);
-        peer.notify("terminal.exit", { terminalId, code: exitCode });
+        broadcast("terminal.exit", { terminalId, code: exitCode });
       });
       return { terminalId };
     });
@@ -176,7 +194,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     });
     peer.handle("terminal.close", ({ terminalId }) => find(terminalId).kill() ?? null);
     socket.on("close", () => {
-      for (const terminal of terminals.values()) terminal.kill();
+      for (const terminal of mine) terminal.kill();
     });
     latest = peer;
     void peer.request("initialize", { theme: {} }).catch(() => {});
@@ -186,6 +204,8 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     url,
     // The files the view asked the host to open.
     opened,
+    // The companions the view asked the host to show.
+    shown,
     // What the host asks of the view, such as `lifecycle.saveState`.
     request: (method, params) => latest.request(method, params),
     notify: (method, params) => latest.notify(method, params),

@@ -119,3 +119,6 @@
 - 2026-12-27: M2-12 (#21): agent tabs named after the chat with the agent in the bar; a read-only tab per chat for `srctool.farmhand.agent.command`. Not run with Farmhand.
 - Ruling: a name the agent passed to `tend_run` wins over the chat's title — the agent knows what the run is — cost if wrong: one line in `tools.ts`.
 - Ruling: a mirror tab does not take the screen from the tab in use — cost if wrong: activate it.
+- 2026-12-27: M2-11 (#22): the Terminal companion, told of the panel's tabs over the sprout's own topics. Not run in real Croft.
+- Ruling: the companion is a second page of `views/terminal`, not `views/companion` as 02 - Architecture has it — it shares the terminal code — cost if wrong: move two files.
+- Ruling: the companion keeps the panel's size and never resizes the PTY — two sizes would fight — cost if wrong: resize while the panel is hidden.

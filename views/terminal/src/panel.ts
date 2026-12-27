@@ -19,6 +19,7 @@ import { agentBar } from "./agent-bar.js";
 import { startFailure } from "./failure.js";
 import { chatOf, type Mirrored, mirrorText } from "./mirror.js";
 import type { connectTerminals, Session } from "./session.js";
+import { keepEnd, type SharedState } from "./shared.js";
 import {
   activateTab,
   addBackgroundTab,
@@ -39,6 +40,8 @@ interface Screen {
   /** Set for an agent's run, to tell it when the tab goes. */
   run?: RunEvents;
   stop?: () => Promise<void>;
+  /** The end of its output, for the companion. */
+  log: string;
   /** The agent of an agent's tab. */
   by?: string;
   /** Set for a read-only mirror of a chat's own commands (FR-11). */
@@ -60,6 +63,8 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 export class Panel {
+  /** Called when the tabs or what a mirror shows change. */
+  changed: () => void = () => {};
   #state: Tabs = noTabs();
   #theme: ITheme;
   #prefs: Prefs = DEFAULTS;
@@ -138,7 +143,7 @@ export class Panel {
       });
       const fit = new FitAddon();
       term.loadAddon(fit);
-      found = { term, fit, host, by: event.agent, mirror: { key } };
+      found = { term, fit, host, log: "", by: event.agent, mirror: { key } };
       this.#screens.set(this.#state.next - 1, found);
       this.#render();
       term.open(host);
@@ -149,6 +154,8 @@ export class Panel {
     const { text, shown } = mirrorText(mirror.shown, event);
     mirror.shown = shown;
     found.term.write(text);
+    found.log = keepEnd(found.log, text);
+    this.changed();
   }
 
   async add(): Promise<{ term: Terminal; session: Session } | undefined> {
@@ -207,7 +214,14 @@ export class Panel {
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
-    const screen: Screen = { term, fit, host, ...(run ? { run } : {}), ...(by ? { by } : {}) };
+    const screen: Screen = {
+      term,
+      fit,
+      host,
+      log: "",
+      ...(run ? { run } : {}),
+      ...(by ? { by } : {}),
+    };
     this.#screens.set(id, screen);
     this.#render();
     term.open(host);
@@ -222,7 +236,10 @@ export class Panel {
           this.#render();
           run?.exit(code);
         },
-        run?.data,
+        (data) => {
+          screen.log = keepEnd(screen.log, data);
+          run?.data(data);
+        },
         // An agent's command line is written for a POSIX shell, so its run keeps the user's.
         run ? undefined : this.#prefs.shell,
       );
@@ -236,6 +253,7 @@ export class Panel {
       return undefined;
     }
     screen.session = session;
+    this.changed();
     term.onResize(({ cols, rows }) => session.resize(cols, rows));
     this.#focus();
     return { id, term, session };
@@ -251,6 +269,20 @@ export class Panel {
     this.#state = removeTab(this.#state, id);
     this.#render();
     this.#focus();
+  }
+
+  snapshot(): SharedState {
+    const { active, tabs } = this.#state;
+    return {
+      ...(active === undefined ? {} : { active }),
+      terminals: tabs.flatMap(({ id, name }) => {
+        const screen = this.#screens.get(id);
+        if (!screen) return [];
+        const terminalId = screen.session?.id;
+        const { cols, rows } = screen.term;
+        return [{ id, name, cols, rows, log: screen.log, ...(terminalId ? { terminalId } : {}) }];
+      }),
+    };
   }
 
   setTheme(theme: ITheme): void {
@@ -351,6 +383,7 @@ export class Panel {
       close.ariaLabel = en.terminal.kill(tab.name);
       close.addEventListener("click", () => this.kill(tab.id));
     }
+    this.changed();
     this.#renderAgent();
     for (const [id, screen] of this.#screens) screen.host.hidden = id !== this.#state.active;
     this.#empty.hidden = this.#state.tabs.length > 0;

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tend terminals</title>
+    <style>
+      body { background: var(--camo-color-surface, #282c34); color: var(--camo-color-on-surface, #abb2bf); font: 13px system-ui, sans-serif; }
+      html, body { margin: 0; height: 100%; }
+      #companion { display: flex; flex-direction: column; height: 100%; }
+      select { margin: 4px; }
+      .note { padding: 8px; }
+      .screen { flex: 1; min-height: 0; overflow: auto; padding: 0 4px; }
+    </style>
+  </head>
+  <body>
+    <div id="companion"></div>
+    <script type="module" src="./src/companion.ts"></script>
+  </body>
+</html>

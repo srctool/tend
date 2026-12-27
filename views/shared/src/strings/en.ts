@@ -45,6 +45,8 @@ export const en = {
     stop: "Stop",
     folder: "Folder for new terminals",
     none: "No terminals.",
+    companion: "Terminal shown here",
+    noRuns: "Runs started here or by Farmhand appear here.",
     kill: (name: string) => `Kill ${name}`,
     rename: "Name of the terminal",
     exited: (code?: number) => (code === undefined ? "exited" : `exited ${code}`),
