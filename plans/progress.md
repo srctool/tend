@@ -108,3 +108,6 @@
 - 2026-12-27: Wiki: finish the current tasks on autopilot, let Croft build what Tend needs, then release.
 - 2026-12-27: in real Croft 0.9.0 the terminal did not start: the project was not trusted (`trust.toml` lists none), and Tend dropped Croft's reason (#68). Now shown. Asked Croft to offer the trust question (srctool/croft#337).
 - Ruling: the panel shows Croft's message and points to Settings › Permissions, not the UI Specification's "Settings › Terminal" — Tend has no terminal settings before M2-13 and the cause is Croft's to name — cost if wrong: one string.
+- 2026-12-27: no file tree in real Croft 0.9.0 (#68): Croft draws none since ADR-71 (srctool/croft#195) and Tend had no side view. Added `views/files`. Asked Croft to ship the SDK tree component (srctool/croft#338).
+- Ruling: Tend draws its own small tree now instead of waiting for `<croft-file-tree>` — ADR-71 allows a sprout's own — cost if wrong: swap the view for the component.
+- Ruling: a click selects and a double click or Enter opens, as in IntelliJ (TD-6); `.git` and `.DS_Store` are hidden; ignored files are shown — cost if wrong: small changes to the view.

@@ -33,6 +33,11 @@ export const en = {
     saveConflict: (name: string) =>
       `${name} changed on disk since it was opened, so it wasn't saved.`,
   },
+  files: {
+    title: "Project files",
+    noProject: "No project is open.",
+    noFolder: "This project has no folder.",
+  },
   terminal: {
     newTerminal: "New Terminal",
     byAgent: "Started by an agent. You can type into it.",
