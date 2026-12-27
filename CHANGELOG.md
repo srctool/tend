@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A terminal that does not start now says why. In a new project, trust the folder first: Croft Settings › Permissions.
+
 ## 0.1.0-m1.1
 A pre-release of M1 for checking by hand, on Croft 0.9.0 or newer. Nothing here has run in a real Croft window yet.
 

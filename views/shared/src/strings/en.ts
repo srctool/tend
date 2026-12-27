@@ -44,7 +44,8 @@ export const en = {
     exited: (code?: number) => (code === undefined ? "exited" : `exited ${code}`),
     noProject: "No project is open.",
     noFolder: "This project has no folder.",
-    failed: "The shell did not start. Check Settings › Terminal.",
+    failed: "The shell did not start.",
+    permissions: "See Croft Settings › Permissions.",
   },
   licence: {
     title: (name: string) => `Download ${name}?`,
