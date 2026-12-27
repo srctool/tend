@@ -17,9 +17,18 @@ export interface Worktree {
   /** The commit of a detached HEAD. */
   head: string | null;
   current: boolean;
+  /** The `file://` address `projects.open` takes; absent when only the project's own is known. */
+  uri?: string;
 }
 
 const lastPart = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+
+const fileUri = (path: string) =>
+  /^([a-zA-Z]:)?[\\/]/.test(path)
+    ? new URL(
+        `file://${path.startsWith("/") ? "" : "/"}${encodeURI(path).replace(/[?#]/g, encodeURIComponent)}`,
+      ).href
+    : undefined;
 
 function parseHead(text: string) {
   const line = text.trim();
@@ -85,7 +94,9 @@ export async function listWorktrees(
         try {
           const [gitdir, head] = await Promise.all([read(`${uri}/gitdir`), read(`${uri}/HEAD`)]);
           const at = worktreePath(gitdir, uri, base);
-          return { name: lastPart(at), path: at, ...parseHead(head), current: false };
+          const address = fileUri(at);
+          const found = { name: lastPart(at), path: at, ...parseHead(head), current: false };
+          return address ? { ...found, uri: address } : found;
         } catch {
           return undefined;
         }
@@ -95,4 +106,36 @@ export async function listWorktrees(
     main,
     ...linked.filter((each) => each !== undefined).sort((a, b) => a.name.localeCompare(b.name)),
   ];
+}
+
+interface HostWorktree {
+  uri: string;
+  branch?: string;
+  head?: string;
+  current: boolean;
+}
+
+/**
+ * Croft's own answer (`projects.worktrees`), which also works from a linked worktree. The open one
+ * is first. Throws on a Croft that does not have the method.
+ */
+export async function hostWorktrees(
+  client: WorktreeClient,
+  projectId: string,
+): Promise<Worktree[] | undefined> {
+  const { worktrees } = (await client.request("projects.worktrees", { projectId })) as {
+    worktrees: HostWorktree[];
+  };
+  const list = worktrees.map(({ uri, branch, head, current }) => {
+    const path = decodeURIComponent(new URL(uri).pathname).replace(/^\/(?=[a-zA-Z]:)/, "");
+    return {
+      name: lastPart(path),
+      path,
+      uri,
+      branch: branch ?? null,
+      head: branch ? null : (head ?? null),
+      current,
+    };
+  });
+  return list.length ? list.sort((a, b) => Number(b.current) - Number(a.current)) : undefined;
 }

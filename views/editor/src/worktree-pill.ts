@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Tend contributors
 
-// "<worktree> · <branch>" (FR-26, TD-9). It lists the worktrees; switching waits for Croft to
-// let a sprout open a project (srctool/croft#260).
+// "<worktree> · <branch>" (FR-26, TD-9). Choosing one opens its folder as a project in Croft
+// (`projects.open`), which asks the user the first time. Each project keeps its own view state,
+// so unsaved edits stay with the worktree they were made in.
 
 import { en } from "@srctool/tend-shared";
 
-import { listWorktrees, type Worktree, type WorktreeClient } from "./worktrees.js";
+import { hostWorktrees, listWorktrees, type Worktree, type WorktreeClient } from "./worktrees.js";
 
 export function pillLabel({ name, branch, head }: Worktree): string {
   const at = branch ?? head?.slice(0, 7);
@@ -19,6 +20,11 @@ export async function projectWorktrees(client: WorktreeClient): Promise<Worktree
       project?: { id: string; name: string };
     };
     if (!project) return undefined;
+    try {
+      return await hostWorktrees(client, project.id);
+    } catch {
+      // A Croft without `projects.worktrees`: read git's files, which a main checkout can.
+    }
     const { roots } = (await client.request("projects.roots", { projectId: project.id })) as {
       roots: string[];
     };
@@ -41,7 +47,14 @@ export async function chooseWorktree(client: WorktreeClient): Promise<string | u
     })),
   })) as { ids: string[] | null };
   const chosen = list.find((each) => each.path === ids?.[0]);
-  return chosen && !chosen.current ? en.worktree.noSwitch : undefined;
+  if (!chosen || chosen.current) return undefined;
+  if (!chosen.uri) return en.worktree.noSwitch;
+  try {
+    await client.request("projects.open", { uri: chosen.uri });
+    return undefined;
+  } catch {
+    return en.worktree.noSwitch;
+  }
 }
 
 export function worktreePill(

@@ -83,5 +83,5 @@ TypeScript and Rust (stable). Node 22.18 or newer, pnpm.
 
 | | |
 |---|---|
-| Milestone | **M1 Light**: in progress on `milestone/m1` |
-| Next | the tasks of `plans/M1.md` in order |
+| Milestone | **M2** (1.0): in progress on `milestone/m2`. M1 is released as the pre-release v0.1.0-m1.1; its hand checks (`plans/release-checks.md`) are still to do |
+| Next | the tasks of `plans/M2.md` |
