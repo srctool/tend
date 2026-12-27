@@ -55,6 +55,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
   });
 
   let latest;
+  const opened = [];
   sockets.on("connection", (socket) => {
     const terminals = new Map();
     let next = 1;
@@ -90,9 +91,14 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       entries: (await readdir(inside(uri), { withFileTypes: true })).map((each) => ({
         name: each.name,
         kind: each.isDirectory() ? "dir" : "file",
-        uri: `${uri}/${encodeURIComponent(each.name)}`,
+        uri: `${uri.replace(/\/$/, "")}/${encodeURIComponent(each.name)}`,
       })),
     }));
+    peer.handle("projects.setSelection", () => null);
+    peer.handle("openers.open", async ({ uri }) => {
+      opened.push(uri);
+      return { opened: true };
+    });
     peer.handle("ui.quickPick", () => ({ ids: null }));
     peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
       content: await readFile(inside(uri), encoding),
@@ -103,16 +109,16 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       return null;
     });
     const watchers = new Map();
-    peer.handle("fs.watch", ({ uri }) => {
+    peer.handle("fs.watch", ({ uri, recursive = false }) => {
       const folder = inside(uri);
       const watchId = `w${next++}`;
-      const watcher = watch(folder, (_event, name) => {
+      const watcher = watch(folder, { recursive }, (_event, name) => {
         if (!name) return;
         peer.notify("fs.changed", {
           watchId,
           root: pathToFileURL(root).href,
           kind: "modified",
-          paths: [`${uri}/${encodeURIComponent(name)}`],
+          paths: [`${uri.replace(/\/$/, "")}/${name.split(sep).map(encodeURIComponent).join("/")}`],
         });
       });
       watchers.set(watchId, watcher);
@@ -176,6 +182,8 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
 
   return {
     url,
+    // The files the view asked the host to open.
+    opened,
     // What the host asks of the view, such as `lifecycle.saveState`.
     request: (method, params) => latest.request(method, params),
     notify: (method, params) => latest.notify(method, params),

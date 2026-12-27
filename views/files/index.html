@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tend files</title>
+    <style>
+      body { background: var(--camo-color-surface, #282c34); color: var(--camo-color-on-surface, #abb2bf); font: 13px system-ui, sans-serif; }
+      html, body { margin: 0; height: 100%; }
+      #files { height: 100%; overflow: auto; padding: 4px 0; box-sizing: border-box; outline: 0; }
+      #files > p { margin: 8px; }
+      /* ADR-71: rows are 24 px. */
+      .row { display: flex; align-items: center; gap: 4px; height: 24px; padding-right: 8px; white-space: nowrap; cursor: default; user-select: none; }
+      .row:hover { background: var(--camo-color-surface-container-high, #2c313a); }
+      .row[aria-selected="true"] { background: var(--camo-color-surface-container-high, #2c313a); }
+      #files:focus .row[aria-selected="true"] { box-shadow: inset 2px 0 var(--camo-color-primary, #61afef); }
+      .twist { width: 12px; flex: none; text-align: center; color: var(--camo-color-on-surface-variant, #8b919e); }
+    </style>
+  </head>
+  <body>
+    <div id="files" role="tree" tabindex="0"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

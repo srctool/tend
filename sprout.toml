@@ -34,6 +34,14 @@ area = "main"
 title = "Tend"
 entry = "views/editor/dist/index.html"
 
+# Croft draws no file tree (ADR-71), so the side area is Tend's own.
+[[contributes.views]]
+id = "files"
+part = "editor"
+area = "side"
+title = "Files"
+entry = "views/files/dist/index.html"
+
 [[contributes.views]]
 id = "terminal"
 part = "terminal"
@@ -42,7 +50,7 @@ title = "Terminal"
 entry = "views/terminal/dist/index.html"
 
 [workbench]
-layout = ["main:editor", "bottom:terminal"]
+layout = ["side:files", "main:editor", "bottom:terminal"]
 
 # Ranked low, so that a specialised sprout wins for the files it knows (FR-6).
 [[contributes.openers]]

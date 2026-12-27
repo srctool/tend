@@ -105,3 +105,6 @@
 - Ruling: CI skips exactly those four commits in the sign-off check — their pull requests (#40, #51, #55, #56) were signed off and passed it, and history is not rewritten — cost if wrong: revert the lines and sign off by another commit.
 - 2026-12-27: Tend v0.1.0-m1.1 published as a pre-release (M1; #64 into develop, #66 into main). Hand checks in plans/release-checks.md are still to do; #10 stays open until they pass. The autopilot to the release is over.
 - 2026-12-27: `develop` (M1 as released) merged into `milestone/m2` (Wiki).
+- 2026-12-27: no file tree in real Croft 0.9.0 (#68): Croft draws none since ADR-71 (srctool/croft#195) and Tend had no side view. Added `views/files`. Asked Croft to ship the SDK tree component (srctool/croft#338).
+- Ruling: Tend draws its own small tree now instead of waiting for `<croft-file-tree>` — ADR-71 allows a sprout's own — cost if wrong: swap the view for the component.
+- Ruling: a click selects and a double click or Enter opens, as in IntelliJ (TD-6); `.git` and `.DS_Store` are hidden; ignored files are shown — cost if wrong: small changes to the view.

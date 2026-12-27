@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- A file tree beside the editor: Croft 0.9.0 draws none. Arrow keys move, Enter or a double click opens, right click for Croft's file menu.
+
 ## 0.1.0-m1.1
 A pre-release of M1 for checking by hand, on Croft 0.9.0 or newer. Nothing here has run in a real Croft window yet.
 
