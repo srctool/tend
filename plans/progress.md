@@ -111,6 +111,8 @@
 - 2026-12-27: no file tree in real Croft 0.9.0 (#68): Croft draws none since ADR-71 (srctool/croft#195) and Tend had no side view. Added `views/files`. Asked Croft to ship the SDK tree component (srctool/croft#338).
 - Ruling: Tend draws its own small tree now instead of waiting for `<croft-file-tree>` — ADR-71 allows a sprout's own — cost if wrong: swap the view for the component.
 - Ruling: a click selects and a double click or Enter opens, as in IntelliJ (TD-6); `.git` and `.DS_Store` are hidden; ignored files are shown — cost if wrong: small changes to the view.
+- 2026-12-27: M2-1b (#27): the LSP client in `tend-core` — framing, requests, one restart with the documents sent again, `tend-lsp-server-missing`, and the recorded Dart session replayed. The sidecar process, the view client and packaging are not built yet.
+- Ruling: documents are sent whole on each change, and a server's own requests get an empty answer — every server accepts the first, and Tend has no server settings yet — cost if wrong: incremental sync and a configuration map.
 - 2026-12-27: M2-13 (#25): font size and family, tab size and shell as Croft settings, applied without reopening.
 - Ruling: tab size defaults to 2 and sets the indent too — the editor indented by 2 before — cost if wrong: change one default.
 - Ruling: the shell setting is for the terminals the user opens, not agent runs — `tend_run` writes a POSIX command line — cost if wrong: agent runs in the chosen shell.
