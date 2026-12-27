@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+
+//! `tend.lsp.*` (03 - Protocol). Each server has a worker thread, so its messages keep their
+//! order and a slow one does not hold up the others.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::thread::JoinHandle;
+
+use serde_json::{Value, json};
+use tend_core::language::Extension;
+use tend_core::lsp::{Launch, LspError, Notification, Session};
+
+use crate::host::{Host, RpcError};
+use crate::paths::Roots;
+
+pub const DIAGNOSTICS: &str = "srctool.tend.lsp.diagnostics";
+
+/// What `tend.lsp.request` may ask. Rename is not here (TD-7).
+const METHODS: [&str; 17] = [
+    "textDocument/completion",
+    "completionItem/resolve",
+    "textDocument/hover",
+    "textDocument/formatting",
+    "textDocument/rangeFormatting",
+    "textDocument/definition",
+    "textDocument/declaration",
+    "textDocument/references",
+    "textDocument/implementation",
+    "textDocument/documentSymbol",
+    "textDocument/prepareTypeHierarchy",
+    "typeHierarchy/supertypes",
+    "typeHierarchy/subtypes",
+    "textDocument/prepareCallHierarchy",
+    "callHierarchy/incomingCalls",
+    "callHierarchy/outgoingCalls",
+    "workspace/symbol",
+];
+
+/// A file each language id would be in, to find the extension that handles it.
+const SAMPLES: [(&str, &str); 7] = [
+    ("dart", "a.dart"),
+    ("kotlin", "a.kt"),
+    ("swift", "a.swift"),
+    ("objective-c", "a.m"),
+    ("objective-cpp", "a.mm"),
+    ("c", "a.c"),
+    ("cpp", "a.cpp"),
+];
+
+/// Makes the launch for an extension's server in a folder.
+pub type Launcher = Arc<dyn Fn(&str, &[String], &Path) -> Launch + Send + Sync>;
+
+type Job = Box<dyn FnOnce(&mut Worker) + Send>;
+
+struct Worker {
+    session: Result<Session, RpcError>,
+    roots: Roots,
+}
+
+impl Worker {
+    fn session(&mut self) -> Result<&mut Session, RpcError> {
+        self.session.as_mut().map_err(|error| error.clone())
+    }
+}
+
+fn failed(error: LspError) -> RpcError {
+    let mut answer = RpcError::new(error.code(), error.to_string());
+    if matches!(error, LspError::ServerMissing(_)) {
+        answer.name = Some("tend-lsp-server-missing");
+    }
+    answer
+}
+
+fn missing(message: String) -> RpcError {
+    RpcError {
+        code: -32011,
+        message,
+        name: Some("tend-lsp-server-missing"),
+    }
+}
+
+fn text<'a>(value: &'a Value, name: &str) -> Result<&'a str, RpcError> {
+    value
+        .as_str()
+        .ok_or_else(|| RpcError::invalid(format!("{name} is needed")))
+}
+
+/// Servers report here; what matters to views goes on as an event.
+fn forward(host: Arc<Host>, roots: Roots, notifications: Receiver<Notification>) {
+    std::thread::spawn(move || {
+        for Notification { method, mut params } in notifications {
+            if method != "textDocument/publishDiagnostics" {
+                continue;
+            }
+            roots.rewrite(&mut params, Roots::to_croft);
+            let payload = json!({ "path": params["uri"], "items": params["diagnostics"] });
+            // A refused event is not worth ending diagnostics over.
+            let _ = host.request(
+                "events.publish",
+                json!({ "topic": DIAGNOSTICS, "payload": payload }),
+            );
+        }
+    });
+}
+
+pub struct Servers {
+    host: Arc<Host>,
+    extensions: Vec<Extension>,
+    launcher: Launcher,
+    /// Keyed by `serverId`: the language and the root's address.
+    workers: BTreeMap<String, (Sender<Job>, JoinHandle<()>)>,
+}
+
+impl Servers {
+    pub fn new(host: Arc<Host>, extensions: Vec<Extension>, launcher: Launcher) -> Self {
+        Self {
+            host,
+            extensions,
+            launcher,
+            workers: BTreeMap::new(),
+        }
+    }
+
+    /// Answers `id`, now or from the server's worker.
+    pub fn handle(&mut self, id: Value, method: &str, params: Value) {
+        let done = match method {
+            "tend.lsp.start" => self.start(&id, &params),
+            "tend.lsp.didOpen" | "tend.lsp.didChange" | "tend.lsp.didClose" => {
+                self.document(&id, method, params)
+            }
+            "tend.lsp.request" => self.request(&id, params),
+            _ => Err(RpcError::new(-32601, format!("no method {method}"))),
+        };
+        if let Err(error) = done {
+            self.host.reply(&id, Err(error));
+        }
+    }
+
+    fn on(
+        &self,
+        server_id: &str,
+        id: &Value,
+        job: impl FnOnce(&mut Worker) -> Result<Value, RpcError> + Send + 'static,
+    ) -> Result<(), RpcError> {
+        let (jobs, _) = self
+            .workers
+            .get(server_id)
+            .ok_or_else(|| RpcError::new(-32002, "no such server"))?;
+        let (host, id) = (Arc::clone(&self.host), id.clone());
+        jobs.send(Box::new(move |worker| host.reply(&id, job(worker))))
+            .map_err(|_| RpcError::new(-32603, "that server's worker ended"))
+    }
+
+    fn start(&mut self, id: &Value, params: &Value) -> Result<(), RpcError> {
+        let root = text(&params["root"], "root")?
+            .trim_end_matches('/')
+            .to_owned();
+        let language = text(&params["languageId"], "languageId")?.to_owned();
+        let server_id = format!("{language} {root}");
+        if !self.workers.contains_key(&server_id) {
+            let command = SAMPLES
+                .iter()
+                .find(|(each, _)| *each == language)
+                .and_then(|(_, file)| {
+                    self.extensions
+                        .iter()
+                        .find(|extension| extension.language.handles(file))
+                })
+                .map(|extension| &extension.language.server)
+                .ok_or_else(|| missing(format!("no language extension for {language}")))?;
+            let worker = self.worker(root, command.command.clone(), command.args.clone());
+            self.workers.insert(server_id.clone(), worker);
+        }
+        let answer = server_id.clone();
+        self.on(&server_id, id, move |worker| {
+            let capabilities = worker.session()?.capabilities().clone();
+            Ok(json!({ "serverId": answer, "capabilities": capabilities }))
+        })
+    }
+
+    fn worker(
+        &self,
+        root: String,
+        command: String,
+        args: Vec<String>,
+    ) -> (Sender<Job>, JoinHandle<()>) {
+        let (jobs, queue) = mpsc::channel::<Job>();
+        let (host, launcher) = (Arc::clone(&self.host), Arc::clone(&self.launcher));
+        let thread = std::thread::spawn(move || {
+            let started = host
+                .request("fs.localPath", json!({ "uri": root }))
+                .and_then(|answer| {
+                    let path = PathBuf::from(text(&answer["path"], "path")?);
+                    let roots = Roots::new(&root, &path.to_string_lossy());
+                    let (notify, notifications) = mpsc::channel();
+                    forward(Arc::clone(&host), roots.clone(), notifications);
+                    let launch = launcher(&command, &args, &path);
+                    let session = Session::start(launch, roots.file_root().to_owned(), notify)
+                        .map_err(failed)?;
+                    Ok((session, roots))
+                });
+            let mut worker = match started {
+                Ok((session, roots)) => Worker {
+                    session: Ok(session),
+                    roots,
+                },
+                Err(error) => Worker {
+                    session: Err(error),
+                    roots: Roots::new(&root, "/"),
+                },
+            };
+            for job in queue {
+                job(&mut worker);
+            }
+        });
+        (jobs, thread)
+    }
+
+    fn document(&mut self, id: &Value, method: &str, params: Value) -> Result<(), RpcError> {
+        let server_id = text(&params["serverId"], "serverId")?.to_owned();
+        let method = method.to_owned();
+        self.on(&server_id, id, move |worker| {
+            let document = &params["textDocument"];
+            let uri = worker
+                .roots
+                .to_file(text(&document["uri"], "textDocument.uri")?);
+            let session = worker.session()?;
+            match method.as_str() {
+                "tend.lsp.didOpen" => session.did_open(
+                    &uri,
+                    text(&document["languageId"], "textDocument.languageId")?,
+                    text(&document["text"], "textDocument.text")?,
+                ),
+                "tend.lsp.didChange" => session.did_change(
+                    &uri,
+                    text(&params["contentChanges"][0]["text"], "contentChanges")?,
+                ),
+                _ => session.did_close(&uri),
+            }
+            .map_err(failed)?;
+            Ok(json!({}))
+        })
+    }
+
+    fn request(&mut self, id: &Value, mut params: Value) -> Result<(), RpcError> {
+        let server_id = text(&params["serverId"], "serverId")?.to_owned();
+        let method = text(&params["method"], "method")?.to_owned();
+        if !METHODS.contains(&method.as_str()) {
+            return Err(RpcError::new(-32601, format!("{method} is not offered")));
+        }
+        self.on(&server_id, id, move |worker| {
+            let mut asked = params["params"].take();
+            worker.roots.rewrite(&mut asked, Roots::to_file);
+            let mut result = worker.session()?.request(&method, asked).map_err(failed)?;
+            worker.roots.rewrite(&mut result, Roots::to_croft);
+            Ok(result)
+        })
+    }
+
+    /// Ends every server, after what is queued for it.
+    pub fn stop(&mut self) {
+        for (_, (jobs, thread)) in std::mem::take(&mut self.workers) {
+            drop(jobs);
+            let _ = thread.join();
+        }
+    }
+}

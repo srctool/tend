@@ -122,3 +122,7 @@
 - 2026-12-27: M2-11 (#22): the Terminal companion, told of the panel's tabs over the sprout's own topics. Not run in real Croft.
 - Ruling: the companion is a second page of `views/terminal`, not `views/companion` as 02 - Architecture has it — it shares the terminal code — cost if wrong: move two files.
 - Ruling: the companion keeps the panel's size and never resizes the PTY — two sizes would fight — cost if wrong: resize while the panel is hidden.
+- 2026-12-27: M2-1 (#27): `crates/tend-sidecar` answers `tend.lsp.*` over stdio and publishes diagnostics. Not yet in `sprout.toml` or the package: that needs `fs.direct` and `process.spawn` permissions, which are the user's decision.
+- Ruling: `didOpen`/`didChange`/`didClose` also take `serverId`, in LSP's shapes — a server per language and root needs naming — cost if wrong: views change with the protocol note.
+- Ruling: `serverId` is the language and root, so starting twice reuses the server — cost if wrong: one server too few.
+- Ruling: language extensions are read from `--extensions <folder>` (development only) until croft#305 — keeps TD-3 — cost if wrong: the flag is deleted.
