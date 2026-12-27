@@ -8,6 +8,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 
 import { agentBar } from "./agent-bar.js";
+import { startFailure } from "./failure.js";
 import type { connectTerminals, Session } from "./session.js";
 import {
   activateTab,
@@ -97,10 +98,11 @@ export class Panel {
   async add(): Promise<{ term: Terminal; session: Session } | undefined> {
     const root = this.#folder.value || this.#roots[0];
     if (!root) return;
+    this.#status.textContent = "";
     try {
       return await this.#start(root);
-    } catch {
-      this.#status.textContent = en.terminal.failed;
+    } catch (error) {
+      this.#status.textContent = startFailure(error);
       return undefined;
     }
   }
