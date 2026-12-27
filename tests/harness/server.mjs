@@ -99,6 +99,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       opened.push(uri);
       return { opened: true };
     });
+    peer.handle("settings.get", () => ({ value: null }));
     peer.handle("ui.quickPick", () => ({ ids: null }));
     peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
       content: await readFile(inside(uri), encoding),

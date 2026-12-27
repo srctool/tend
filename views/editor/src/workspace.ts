@@ -6,13 +6,13 @@
 import { unifiedMergeView } from "@codemirror/merge";
 import { Compartment, EditorState, type Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { en } from "@srctool/tend-shared";
+import { DEFAULTS, en, type Prefs } from "@srctool/tend-shared";
 
 import { commands, platform } from "./actions/keymap.js";
 import { goToLine } from "./actions/search.js";
 import { conflictBar } from "./conflict-bar.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
-import { editorExtensions, setDark } from "./editor.js";
+import { editorExtensions, setDark, setPrefs } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
 import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
 import { positionAt } from "./opener.js";
@@ -75,6 +75,7 @@ export class Workspace {
   readonly #status: HTMLElement;
   readonly #empty: HTMLElement;
   #dark: boolean;
+  #prefs: Prefs = DEFAULTS;
   readonly #watches: Watches;
   readonly #compare = new Compartment();
   readonly #git = new Compartment();
@@ -259,6 +260,11 @@ export class Workspace {
     this.#panes[this.layout.focused]?.view.focus();
   }
 
+  setPrefs(prefs: Prefs): void {
+    this.#prefs = prefs;
+    for (const pane of this.#panes) if (pane.key) setPrefs(pane.view, prefs);
+  }
+
   setDark(dark: boolean): void {
     this.#dark = dark;
     for (const pane of this.#panes) if (pane.key) setDark(pane.view, dark);
@@ -403,6 +409,7 @@ export class Workspace {
           }),
     );
     setDark(pane.view, this.#dark);
+    setPrefs(pane.view, this.#prefs);
     this.#comparing.delete(uri);
     pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
     void this.#mark(uri);

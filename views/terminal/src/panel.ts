@@ -3,7 +3,14 @@
 
 // T2: the terminal panel. One xterm.js per tab; only the active one is on screen.
 
-import { en, type RunEvents, type RunOptions, type RunProcess } from "@srctool/tend-shared";
+import {
+  DEFAULTS,
+  en,
+  type Prefs,
+  type RunEvents,
+  type RunOptions,
+  type RunProcess,
+} from "@srctool/tend-shared";
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 
@@ -31,6 +38,10 @@ interface Screen {
   stop?: () => Promise<void>;
 }
 
+function font({ fontSize, fontFamily }: Prefs) {
+  return { fontSize, fontFamily: fontFamily ? `${fontFamily}, monospace` : "monospace" };
+}
+
 function element<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
@@ -44,6 +55,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
 export class Panel {
   #state: Tabs = noTabs();
   #theme: ITheme;
+  #prefs: Prefs = DEFAULTS;
   #renaming: number | undefined;
   readonly #screens = new Map<number, Screen>();
   readonly #hub: ReturnType<typeof connectTerminals>;
@@ -95,6 +107,13 @@ export class Panel {
     this.#render();
   }
 
+  /** The font changes at once; the shell is for terminals opened from now on. */
+  setPrefs(prefs: Prefs): void {
+    this.#prefs = prefs;
+    for (const { term } of this.#screens.values()) Object.assign(term.options, font(prefs));
+    this.#fit();
+  }
+
   async add(): Promise<{ term: Terminal; session: Session } | undefined> {
     const root = this.#folder.value || this.#roots[0];
     if (!root) return;
@@ -143,7 +162,7 @@ export class Panel {
     if (name) this.#state = renameTab(this.#state, id, name);
     const host = element("div", "screen", this.#body);
     const term = new Terminal({
-      fontSize: 13,
+      ...font(this.#prefs),
       scrollback: 10_000,
       theme: this.#theme,
       screenReaderMode: true,
@@ -166,6 +185,8 @@ export class Panel {
           run?.exit(code);
         },
         run?.data,
+        // An agent's command line is written for a POSIX shell, so its run keeps the user's.
+        run ? undefined : this.#prefs.shell,
       );
     } catch (error) {
       this.kill(id);

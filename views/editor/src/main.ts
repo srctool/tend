@@ -3,7 +3,14 @@
 
 import type { EditorView } from "@codemirror/view";
 import { connectView, type Transport, windowTransport } from "@srctool/sprout";
-import { applyTheme, en, isDark } from "@srctool/tend-shared";
+import {
+  applyTheme,
+  en,
+  isDark,
+  readPrefs,
+  type SettingsClient,
+  withSetting,
+} from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
@@ -26,8 +33,10 @@ const pill = worktreePill(
   croft as unknown as ScmClient,
   (message) => workspace?.report(message),
 );
-const ready = croft.ready.then(({ theme }) => {
+let prefs = readPrefs(croft as unknown as SettingsClient);
+const ready = croft.ready.then(async ({ theme }) => {
   applyTheme(document.documentElement, theme);
+  const first = await prefs;
   workspace = new Workspace({
     root,
     store: new DocumentStore(croft as unknown as FsClient),
@@ -45,6 +54,7 @@ const ready = croft.ready.then(({ theme }) => {
       return confirmed;
     },
   });
+  workspace.setPrefs(first);
   void pill.refresh();
   return workspace;
 });
@@ -87,6 +97,14 @@ croft.onNotification("fs.changed", (params) => {
 });
 croft.onNotification("fs.rescan", () => void workspace?.changedOnDisk());
 croft.onNotification("lifecycle.shown", () => void pill.refresh());
+croft.onNotification("settings.changed", (params) => {
+  const { key, value } = params as { key: string; value: unknown };
+  prefs = prefs.then((current) => {
+    const next = withSetting(current, key, value);
+    workspace?.setPrefs(next);
+    return next;
+  });
+});
 croft.onNotification("theme.changed", (params) => {
   const { tokens } = params as { tokens: Record<string, string> };
   applyTheme(document.documentElement, tokens);

@@ -4,7 +4,16 @@
 // The terminal panel: tabs over the host's PTY (FR-7, FR-8).
 
 import { connectView, type Transport, windowTransport } from "@srctool/sprout";
-import { applyTheme, en, FALLBACK, isDark, Runs } from "@srctool/tend-shared";
+import {
+  applyTheme,
+  en,
+  FALLBACK,
+  isDark,
+  Runs,
+  readPrefs,
+  type SettingsClient,
+  withSetting,
+} from "@srctool/tend-shared";
 
 import "@xterm/xterm/css/xterm.css";
 
@@ -79,6 +88,13 @@ async function start(): Promise<void> {
   if (roots.length === 0) return void parent.append(en.terminal.noFolder);
 
   panel = new Panel(parent, terminals, roots, colors(current));
+  let prefs = await readPrefs(croft as unknown as SettingsClient);
+  panel.setPrefs(prefs);
+  croft.onNotification("settings.changed", (params) => {
+    const { key, value } = params as { key: string; value: unknown };
+    prefs = withSetting(prefs, key, value);
+    panel?.setPrefs(prefs);
+  });
   ready(panel);
   host.tendSpike = await panel.add();
 }

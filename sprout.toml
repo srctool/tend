@@ -90,6 +90,41 @@ title = "Stop a run"
 kind = "act"
 input = "protocol/schema/tend_stop.json"
 
+# Settings › Tend. The defaults are those of views/shared/src/prefs.ts.
+[[contributes.settings]]
+part = "editor"
+kind = "number"
+key = "font.size"
+label = "Font size"
+default = 13
+min = 8
+max = 32
+step = 1
+
+[[contributes.settings]]
+part = "editor"
+kind = "text"
+key = "font.family"
+label = "Font (empty for the system's monospace)"
+default = ""
+
+[[contributes.settings]]
+part = "editor"
+kind = "number"
+key = "editor.tabSize"
+label = "Tab size"
+default = 2
+min = 1
+max = 8
+step = 1
+
+[[contributes.settings]]
+part = "terminal"
+kind = "text"
+key = "terminal.shell"
+label = "Shell for new terminals (empty for your own)"
+default = ""
+
 # The Tend menu (04 - UI Specification). The views register these and run them.
 [[contributes.commands]]
 id = "srctool.tend.file.new"
