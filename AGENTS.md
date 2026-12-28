@@ -83,5 +83,5 @@ TypeScript and Rust (stable). Node 22.18 or newer, pnpm.
 
 | | |
 |---|---|
-| Milestone | **M2** (1.0): in progress on `milestone/m2`. M1 is released as the pre-release v0.1.0-m1.1; its hand checks (`plans/release-checks.md`) are still to do |
-| Next | the tasks of `plans/M2.md` |
+| Milestone | **M2** (1.0): released as the pre-release v0.2.0-m2.1; its hand checks (`plans/release-checks.md`) are still to do |
+| Next | what waits for 1.0: Kotlin (srctool/croft#306), Ask Farmhand, the hand checks |
