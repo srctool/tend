@@ -23,6 +23,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# Kotlin joins when Croft can download its server (croft#306).
+EXTENSIONS = ["flutter", "swift"]
 SIGNATURE_ENTRIES = {"CHECKSUMS", "SIGNATURE", "PUBLIC_KEY"}
 
 
@@ -79,6 +81,21 @@ def pack(out: Path, tag: str | None, sidecars: Path, partial: bool) -> Path:
     return target
 
 
+def pack_extensions(out: Path) -> list[Path]:
+    """One `.sprout` per language extension that Tend can run today."""
+    packed = []
+    for name in EXTENSIONS:
+        folder = ROOT / "extensions" / name
+        manifest = (folder / "sprout.toml").read_text(encoding="utf-8")
+        target = out / f"{manifest_field(manifest, 'id')}-{manifest_field(manifest, 'version')}.sprout"
+        with zipfile.ZipFile(target, "w") as archive:
+            add(archive, "sprout.toml", manifest.encode("utf-8"))
+            add(archive, "language.toml", (folder / "language.toml").read_bytes())
+            add(archive, "LICENSE", (ROOT / "LICENSE").read_bytes())
+        packed.append(target)
+    return packed
+
+
 def check(package: Path, unpack: Path | None, partial: bool) -> None:
     """The rules Croft's package reader applies to an unsigned package, before it unpacks."""
     with zipfile.ZipFile(package) as archive:
@@ -118,7 +135,8 @@ def main() -> None:
     two.add_argument("--unpack", type=Path, help="also unpack here, for `sprout validate`")
     args = parser.parse_args()
     if args.command == "pack":
-        print(pack(args.out, args.tag, args.sidecars, args.partial))
+        target = pack(args.out, args.tag, args.sidecars, args.partial)
+        print(*pack_extensions(args.out), target, sep="\n")
     else:
         check(args.package, args.unpack, args.partial)
 

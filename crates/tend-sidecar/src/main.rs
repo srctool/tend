@@ -9,7 +9,7 @@ use tend_core::lsp::process;
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    // For development, until Croft can list the installed language extensions (croft#305).
+    // For development; in Croft the installed extensions are asked for.
     let extensions = match (args.next().as_deref(), args.next()) {
         (Some("--extensions"), Some(folder)) => tend_sidecar::extensions_in(folder.as_ref()),
         _ => Vec::new(),

@@ -21,9 +21,8 @@ mod tests {
 
     #[test]
     fn fr19_dart_root_and_command() {
-        let manifest =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions/flutter/sprout.toml");
-        let extension = Extension::parse(&fs::read_to_string(manifest).unwrap()).unwrap();
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions/flutter");
+        let extension = Extension::load(&manifest).unwrap();
         assert_eq!(extension.id, "srctool.tend-flutter");
         assert_eq!(extension.language.server.command, "dart");
         assert_eq!(

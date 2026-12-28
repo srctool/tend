@@ -9,10 +9,22 @@ use serde::Deserialize;
 
 pub const INTERFACE: &str = "srctool.tend/language@1";
 
-#[derive(Debug, Deserialize)]
+/// The keys of `sprout.toml` that matter here.
+#[derive(Deserialize)]
+struct Manifest {
+    id: String,
+    extends: String,
+}
+
+/// `language.toml`, beside the manifest: Croft's manifest takes no keys of an interface's own.
+#[derive(Deserialize)]
+struct Data {
+    language: Language,
+}
+
+#[derive(Debug)]
 pub struct Extension {
     pub id: String,
-    extends: String,
     pub language: Language,
 }
 
@@ -25,7 +37,7 @@ pub struct Language {
     pub tests: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Command {
     pub command: String,
     #[serde(default)]
@@ -34,18 +46,29 @@ pub struct Command {
 
 #[derive(Debug)]
 pub enum ManifestError {
+    Read(std::io::Error),
     Toml(toml::de::Error),
     /// The manifest extends something else.
     Interface(String),
 }
 
 impl Extension {
-    pub fn parse(manifest: &str) -> Result<Self, ManifestError> {
-        let extension: Self = toml::from_str(manifest).map_err(ManifestError::Toml)?;
-        if extension.extends != INTERFACE {
-            return Err(ManifestError::Interface(extension.extends));
+    pub fn parse(manifest: &str, language: &str) -> Result<Self, ManifestError> {
+        let manifest: Manifest = toml::from_str(manifest).map_err(ManifestError::Toml)?;
+        if manifest.extends != INTERFACE {
+            return Err(ManifestError::Interface(manifest.extends));
         }
-        Ok(extension)
+        let data: Data = toml::from_str(language).map_err(ManifestError::Toml)?;
+        Ok(Self {
+            id: manifest.id,
+            language: data.language,
+        })
+    }
+
+    /// The extension installed in `folder`.
+    pub fn load(folder: &Path) -> Result<Self, ManifestError> {
+        let read = |name| std::fs::read_to_string(folder.join(name)).map_err(ManifestError::Read);
+        Self::parse(&read("sprout.toml")?, &read("language.toml")?)
     }
 }
 
@@ -75,11 +98,13 @@ mod tests {
     use super::*;
     use std::fs;
 
-    const DART: &str = r#"
+    const MANIFEST: &str = r#"
+id = "srctool.tend-flutter"
 kind = "extension"
 extends = "srctool.tend/language@1"
-id = "srctool.tend-flutter"
+"#;
 
+    const DART: &str = r#"
 [language]
 files = ["*.dart", "pubspec.yaml"]
 server = { command = "dart", args = ["language-server", "--protocol=lsp"] }
@@ -91,8 +116,15 @@ uses = "devices"
 "#;
 
     #[test]
-    fn fr19_reads_the_manifest_of_the_spec() {
-        let extension = Extension::parse(DART).unwrap();
+    fn fr19_reads_an_extension_folder() {
+        let folder = tempfile::tempdir().unwrap();
+        fs::write(folder.path().join("sprout.toml"), MANIFEST).unwrap();
+        assert!(matches!(
+            Extension::load(folder.path()),
+            Err(ManifestError::Read(_))
+        ));
+        fs::write(folder.path().join("language.toml"), DART).unwrap();
+        let extension = Extension::load(folder.path()).unwrap();
         assert_eq!(extension.id, "srctool.tend-flutter");
         assert_eq!(extension.language.server.command, "dart");
         assert_eq!(
@@ -106,13 +138,13 @@ uses = "devices"
 
     #[test]
     fn fr19_refuses_another_interface() {
-        let other = DART.replace("language@1", "language@2");
+        let other = MANIFEST.replace("language@1", "language@2");
         assert!(matches!(
-            Extension::parse(&other),
+            Extension::parse(&other, DART),
             Err(ManifestError::Interface(_))
         ));
         assert!(matches!(
-            Extension::parse("id = 1"),
+            Extension::parse("id = 1", DART),
             Err(ManifestError::Toml(_))
         ));
     }

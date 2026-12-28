@@ -27,8 +27,7 @@ pub fn extensions_in(folder: &Path) -> Vec<Extension> {
     paths.sort();
     paths
         .iter()
-        .filter_map(|path| std::fs::read_to_string(path.join("sprout.toml")).ok())
-        .filter_map(|manifest| Extension::parse(&manifest).ok())
+        .filter_map(|path| Extension::load(path).ok())
         .collect()
 }
 

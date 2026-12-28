@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 
 use serde_json::{Value, json};
-use tend_core::language::Extension;
+use tend_core::language::{Command, Extension, INTERFACE};
 use tend_core::lsp::{Launch, LspError, Notification, Session};
 
 use crate::host::{Host, RpcError};
@@ -166,9 +166,36 @@ fn forward(
     });
 }
 
+/// The server of the extension that handles `file`, from the command line or Croft's list.
+fn server_for(
+    host: &Host,
+    extensions: &[Extension],
+    language: &str,
+    file: &str,
+) -> Result<Command, RpcError> {
+    let handles = |extension: &&Extension| extension.language.handles(file);
+    if let Some(found) = extensions.iter().find(handles) {
+        return Ok(found.language.server.clone());
+    }
+    // A Croft without the call answers with an error: then there is none.
+    let listed = host
+        .request("providers.extensions", json!({ "interface": INTERFACE }))
+        .unwrap_or_default();
+    listed["extensions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        // `dir` comes to the sidecar only; its files are the extension's data.
+        .filter_map(|each| Extension::load(Path::new(each["dir"].as_str()?)).ok())
+        .find(|extension| handles(&extension))
+        .map(|extension| extension.language.server)
+        .ok_or_else(|| missing(format!("no language extension for {language} is installed")))
+}
+
 pub struct Servers {
     host: Arc<Host>,
-    extensions: Vec<Extension>,
+    /// Given on the command line, for development; else Croft is asked.
+    extensions: Arc<Vec<Extension>>,
     launcher: Launcher,
     problems: Problems,
     /// Keyed by `serverId`: the language and the root's address.
@@ -179,7 +206,7 @@ impl Servers {
     pub fn new(host: Arc<Host>, extensions: Vec<Extension>, launcher: Launcher) -> Self {
         Self {
             host,
-            extensions,
+            extensions: Arc::new(extensions),
             launcher,
             problems: Problems::default(),
             workers: BTreeMap::new(),
@@ -229,22 +256,12 @@ impl Servers {
         let language = text(&params["languageId"], "languageId")?.to_owned();
         let server_id = format!("{language} {root}");
         if !self.workers.contains_key(&server_id) {
-            let command = SAMPLES
+            let file = SAMPLES
                 .iter()
                 .find(|(each, _)| *each == language)
-                .and_then(|(_, file)| {
-                    self.extensions
-                        .iter()
-                        .find(|extension| extension.language.handles(file))
-                })
-                .map(|extension| &extension.language.server)
+                .map(|(_, file)| *file)
                 .ok_or_else(|| missing(format!("no language extension for {language}")))?;
-            let worker = self.worker(
-                root,
-                command.command.clone(),
-                command.args.clone(),
-                needs_xcode(&server_id),
-            );
+            let worker = self.worker(root, language, file, needs_xcode(&server_id));
             self.workers.insert(server_id.clone(), worker);
         }
         let answer = server_id.clone();
@@ -257,17 +274,21 @@ impl Servers {
     fn worker(
         &self,
         root: String,
-        command: String,
-        args: Vec<String>,
+        language: String,
+        file: &'static str,
         xcode: bool,
     ) -> (Sender<Job>, JoinHandle<()>) {
         let (jobs, queue) = mpsc::channel::<Job>();
         let (host, launcher) = (Arc::clone(&self.host), Arc::clone(&self.launcher));
         let problems = Arc::clone(&self.problems);
+        let extensions = Arc::clone(&self.extensions);
         let thread = std::thread::spawn(move || {
-            let started = host
-                .request("fs.localPath", json!({ "uri": root }))
-                .and_then(|answer| {
+            let started = server_for(&host, &extensions, &language, file)
+                .and_then(|command| {
+                    let path = host.request("fs.localPath", json!({ "uri": root }))?;
+                    Ok((command, path))
+                })
+                .and_then(|(command, answer)| {
                     let path = PathBuf::from(text(&answer["path"], "path")?);
                     let roots = Roots::new(&root, &path.to_string_lossy());
                     let (notify, notifications) = mpsc::channel();
@@ -280,7 +301,7 @@ impl Servers {
                     if xcode && let Some(advice) = xcodebuild::advice(&path) {
                         tell(&host, false, advice);
                     }
-                    let launch = launcher(&command, &args, &folder);
+                    let launch = launcher(&command.command, &command.args, &folder);
                     let server_root = Roots::new(&root, &folder.to_string_lossy());
                     let session =
                         Session::start(launch, server_root.file_root().to_owned(), notify)

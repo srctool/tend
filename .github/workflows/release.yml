@@ -107,8 +107,11 @@ jobs:
         shell: bash
         run: |
           cargo install --locked --git https://github.com/srctool/croft --tag "$CROFT_TAG" sprout-cli
-          python scripts/pack-sprout.py check dist-sprout/*.sprout --unpack unpacked
-          sprout validate unpacked
+          for package in dist-sprout/*.sprout; do
+            name="$(basename "$package" .sprout)"
+            python scripts/pack-sprout.py check "$package" --unpack "unpacked/$name"
+            sprout validate "unpacked/$name"
+          done
 
   release:
     if: github.ref_type == 'tag'
@@ -133,7 +136,9 @@ jobs:
           if ! grep -q '[^[:space:]]' notes.md; then echo "CHANGELOG.md has no section for $version"; exit 1; fi
           {
             echo
-            echo "**One file for macOS, Windows and Linux.** Agent runs (\`tend_run\`) do not work on Windows yet."
+            echo "**Each file is for macOS, Windows and Linux.** Agent runs (\`tend_run\`) do not work on Windows yet."
+            echo
+            echo "**Language features** need Tend, the language extension (\`tend-flutter\`, \`tend-swift\`) and a Croft newer than 0.9.0, one with \`providers.extensions\`."
             echo
             echo "**This file is unsigned.** Croft installs an unsigned sprout after a warning and asks you to confirm it. Check the download against \`SHA256SUMS\`."
           } >> notes.md
