@@ -182,6 +182,42 @@ command = "srctool.tend.navigate.forward"
 group = "navigate"
 order = 5
 
+[[contributes.commands]]
+id = "srctool.tend.navigate.structure"
+part = "lsp"
+title = "File Structure"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.structure"
+group = "navigate"
+order = 6
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.types"
+part = "lsp"
+title = "Type Hierarchy"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.types"
+group = "navigate"
+order = 7
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.calls"
+part = "lsp"
+title = "Call Hierarchy"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.calls"
+group = "navigate"
+order = 8
+
 # Settings › Tend. The defaults are those of views/shared/src/prefs.ts.
 [[contributes.settings]]
 part = "editor"

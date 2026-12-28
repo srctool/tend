@@ -95,6 +95,19 @@ try {
   await until(async () => (await page.locator(".results li").count()) === 1);
   await page.keyboard.press("Enter");
 
+  // FR-23: the file's structure, filtered and entered from the keyboard.
+  await page.locator(".cm-line", { hasText: "count;" }).click();
+  await page.keyboard.press("Meta+F12");
+  await until(async () => (await page.locator(".results li").count()) > 0);
+  await page.keyboard.type("mai");
+  await page.keyboard.press("Enter");
+  await until(async () => (await cursorLine()).includes("main"));
+
+  // FR-21: who calls main, and what it calls.
+  await page.keyboard.press("Control+Alt+h");
+  await until(async () => (await page.locator(".results-head").innerText()).includes("main"));
+  assert.equal(await page.locator(".results li").count(), 2);
+
   assert.deepEqual(errors, []);
   console.log("lsp e2e: ok");
 } finally {

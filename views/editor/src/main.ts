@@ -111,6 +111,9 @@ connectMenu(croft as unknown as CommandClient, () => {
       goToDeclaration: () => editor.navigate("goToDeclaration"),
       goToImplementation: () => editor.navigate("goToImplementation"),
       findUsages: () => editor.navigate("findUsages"),
+      fileStructure: () => editor.navigate("fileStructure"),
+      typeHierarchy: () => editor.navigate("typeHierarchy"),
+      callHierarchy: () => editor.navigate("callHierarchy"),
       back: () => editor.navigate("back"),
       forward: () => editor.navigate("forward"),
     }
