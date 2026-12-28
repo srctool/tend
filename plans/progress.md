@@ -144,3 +144,4 @@
 - 2026-12-28: M2 released as v0.2.0-m2.1 (pre-release).
 - Ruling: not 1.0 yet — Kotlin and Ask Farmhand are missing and nothing has run in real Croft — cost if wrong: retag as 1.0.0 after the checks.
 - Ruling: `api = ">=0.9, <0.11"` — Croft's next release, which has `providers.extensions`, will likely be 0.10, and `^0.9` would refuse it — cost if wrong: a breaking 0.10 shows at runtime; narrow the range.
+- Ruling: the sign-off check skips four more squash merges (#57, #59, #60, #61) — each pull request's commits were signed off, the squash put the line mid-paragraph, and history is not rewritten — cost if wrong: drop them and rebase with Wiki's yes.
