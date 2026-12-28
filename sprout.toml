@@ -1,13 +1,22 @@
 # Tend's manifest. Reference: Croft's Plugin Model; Tend's essentials in the vault, 05 - Development.
 id = "srctool.tend"
 name = "Tend"
-version = "0.1.0-m1.1"
-api = "^0.9"
+version = "0.2.0-m2.1"
+api = ">=0.9, <0.11"
 license = "MPL-2.0"
 icon = "icon.svg"
 
 [updates]
 source = "github:srctool/tend"
+
+# Only the `lsp` part starts it (TD-1). One binary per target, as a package carries it.
+[sidecar.command]
+aarch64-apple-darwin = "sidecar/aarch64-apple-darwin/tend-sidecar"
+x86_64-apple-darwin = "sidecar/x86_64-apple-darwin/tend-sidecar"
+aarch64-pc-windows-msvc = "sidecar/aarch64-pc-windows-msvc/tend-sidecar.exe"
+x86_64-pc-windows-msvc = "sidecar/x86_64-pc-windows-msvc/tend-sidecar.exe"
+aarch64-unknown-linux-gnu = "sidecar/aarch64-unknown-linux-gnu/tend-sidecar"
+x86_64-unknown-linux-gnu = "sidecar/x86_64-unknown-linux-gnu/tend-sidecar"
 
 [[parts]]
 id = "editor"
@@ -23,8 +32,16 @@ permissions = { terminal = true }
 [[parts]]
 id = "git-gutter"
 
+# Language intelligence (FR-14): the sidecar reads the project's files itself and runs the
+# language servers. Kotlin's server joins when Croft can download it (croft#306).
+[[parts]]
+id = "lsp"
+memory = { sidecar = "200MB" }
+permissions = { fs = { direct = ["project"] }, process = ["dart", "sourcekit-lsp", "xcodebuild"] }
+
 # Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
 [interfaces]
+provides = ["srctool.tend/language@1"]
 recommends = ["scm", "devices"]
 
 [[contributes.views]]
@@ -34,6 +51,21 @@ area = "main"
 title = "Tend"
 entry = "views/editor/dist/index.html"
 
+# FR-12: the panel's terminals beside another sprout.
+[[contributes.companions]]
+id = "terminals"
+part = "terminal"
+title = "Terminals"
+entry = "views/terminal/dist/companion.html"
+
+# Croft draws no file tree (ADR-71), so the side area is Tend's own.
+[[contributes.views]]
+id = "files"
+part = "editor"
+area = "side"
+title = "Files"
+entry = "views/files/dist/index.html"
+
 [[contributes.views]]
 id = "terminal"
 part = "terminal"
@@ -42,7 +74,7 @@ title = "Terminal"
 entry = "views/terminal/dist/index.html"
 
 [workbench]
-layout = ["main:editor", "bottom:terminal"]
+layout = ["side:files", "main:editor", "bottom:terminal"]
 
 # Ranked low, so that a specialised sprout wins for the files it knows (FR-6).
 [[contributes.openers]]
@@ -81,6 +113,159 @@ part = "terminal"
 title = "Stop a run"
 kind = "act"
 input = "protocol/schema/tend_stop.json"
+
+# FR-18: what the language servers report, for agents.
+[[contributes.mcpTools]]
+name = "problems"
+part = "lsp"
+title = "Errors and warnings in the project's open files"
+kind = "read"
+input = "protocol/schema/tend_problems.json"
+
+# Tend menu › Navigate (FR-20, FR-22).
+[[contributes.commands]]
+id = "srctool.tend.navigate.declaration"
+part = "lsp"
+title = "Declaration"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.declaration"
+group = "navigate"
+order = 1
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.implementation"
+part = "lsp"
+title = "Implementation"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.implementation"
+group = "navigate"
+order = 2
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.usages"
+part = "lsp"
+title = "Usages"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.usages"
+group = "navigate"
+order = 3
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.back"
+part = "lsp"
+title = "Back"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.back"
+group = "navigate"
+order = 4
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.forward"
+part = "lsp"
+title = "Forward"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.forward"
+group = "navigate"
+order = 5
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.structure"
+part = "lsp"
+title = "File Structure"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.structure"
+group = "navigate"
+order = 6
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.types"
+part = "lsp"
+title = "Type Hierarchy"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.types"
+group = "navigate"
+order = 7
+
+[[contributes.commands]]
+id = "srctool.tend.navigate.calls"
+part = "lsp"
+title = "Call Hierarchy"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.navigate.calls"
+group = "navigate"
+order = 8
+
+# FR-19: a build runs the project's own build steps, so only the user starts one.
+[[contributes.commands]]
+id = "srctool.tend.lsp.buildInfo"
+part = "lsp"
+title = "Update Xcode Build Information"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.lsp.buildInfo"
+group = "build"
+order = 1
+
+# Settings › Tend. The defaults are those of views/shared/src/prefs.ts.
+[[contributes.settings]]
+part = "editor"
+kind = "number"
+key = "font.size"
+label = "Font size"
+default = 13
+min = 8
+max = 32
+step = 1
+
+[[contributes.settings]]
+part = "editor"
+kind = "text"
+key = "font.family"
+label = "Font (empty for the system's monospace)"
+default = ""
+
+[[contributes.settings]]
+part = "editor"
+kind = "number"
+key = "editor.tabSize"
+label = "Tab size"
+default = 2
+min = 1
+max = 8
+step = 1
+
+[[contributes.settings]]
+part = "terminal"
+kind = "text"
+key = "terminal.shell"
+label = "Shell for new terminals (empty for your own)"
+default = ""
 
 # The Tend menu (04 - UI Specification). The views register these and run them.
 [[contributes.commands]]

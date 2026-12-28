@@ -1,0 +1,313 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project Fixture.xcodeproj -scheme Fixture -configuration Debug -derivedDataPath /private/tmp/tend-fixture/dd ARCHS=arm64 ONLY_ACTIVE_ARCH=YES COMPILER_INDEX_STORE_ENABLE=YES build
+
+Build settings from command line:
+    ARCHS = arm64
+    COMPILER_INDEX_STORE_ENABLE = YES
+    ONLY_ACTIVE_ARCH = YES
+
+2026-12-25 20:52:44.851 xcodebuild[1:1] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00000000-0000000000000000, name:My Mac }
+{ platform:macOS, name:Any Mac }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'Fixture' in project 'Fixture' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x objective-c++ -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -x objective-c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 0204814e2562bea26afe59782cb8a5a2
+Build description path: /tmp/tend-fixture/dd/Build/Intermediates.noindex/XCBuildData/0204814e2562bea26afe59782cb8a5a2.xcbuilddata
+CreateBuildDirectory /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/tend-fixture/dd/ModuleCache.noindex
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/ModuleCache.noindex
+
+CreateBuildDirectory /tmp/tend-fixture/dd/CompilationCache.noindex
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/CompilationCache.noindex
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Products
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Products
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Intermediates.noindex
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -o /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Intermediates.noindex/PrecompiledHeaders
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Intermediates.noindex/PrecompiledHeaders
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture-ee33787a48a842d6639675b2fee84ca0-VFS/all-product-headers.yaml
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture-ee33787a48a842d6639675b2fee84ca0-VFS/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/tend-fixture/dd/Build/Products/Debug
+    cd /tmp/tend-fixture/Tend\ Fixture/Fixture.xcodeproj
+    builtin-create-build-directory /tmp/tend-fixture/dd/Build/Products/Debug
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/empty-Fixture.plist (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/empty-Fixture.plist
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.LinkFileList (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.LinkFileList
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/af3fcb34312c57c0f52879cdce924b91-common-args.resp (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/af3fcb34312c57c0f52879cdce924b91-common-args.resp
+-fobjc-arc -fpascal-strings -Os '-DOBJC_OLD_DISPATCH_PROTOTYPES=1' -g -fvisibility-inlines-hidden -iquote /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap -iquote /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap -I/tmp/tend-fixture/dd/Build/Products/Debug/include -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources-normal/arm64 -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources/arm64 -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources -F/tmp/tend-fixture/dd/Build/Products/Debug
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftConstValuesFileList (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_const_extract_protocols.json (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+-fobjc-arc -fpascal-strings -Os '-DOBJC_OLD_DISPATCH_PROTOTYPES=1' -g -iquote /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap -iquote /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap -I/tmp/tend-fixture/dd/Build/Products/Debug/include -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources-normal/arm64 -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources/arm64 -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources -F/tmp/tend-fixture/dd/Build/Products/Debug
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-OutputFileMap.json (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.hmap
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyStaticMetadataFileList (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyMetadataFileList (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-non-framework-target-headers.hmap (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    write-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-non-framework-target-headers.hmap
+
+SymLink /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Resources Versions/Current/Resources (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh Versions/Current/Resources /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Resources
+
+SymLink /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/Current A (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh A /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/Current
+
+SymLink /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Modules Versions/Current/Modules (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh Versions/Current/Modules /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Modules
+
+SymLink /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Headers Versions/Current/Headers (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh Versions/Current/Headers /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Headers
+
+SymLink /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Fixture Versions/Current/Fixture (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh Versions/Current/Fixture /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Fixture
+
+MkDir /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Resources (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/mkdir -p /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Resources
+
+MkDir /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Headers (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/mkdir -p /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Headers
+
+MkDir /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/mkdir -p /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A
+
+MkDir /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/mkdir -p /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions
+
+MkDir /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/mkdir -p /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework
+
+ProcessInfoPlistFile /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Resources/Info.plist /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/empty-Fixture.plist (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-infoPlistUtility /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/empty-Fixture.plist -producttype com.apple.product-type.framework -expandbuildsettings -platform macosx -o /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Resources/Info.plist
+
+SwiftDriver Fixture normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-SwiftDriver -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Fixture -O @/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -index-store-path /tmp/tend-fixture/dd/Index.noindex/DataStore -swift-version 6 -I /tmp/tend-fixture/dd/Build/Products/Debug -F /tmp/tend-fixture/dd/Build/Products/Debug -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/tend-fixture/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Products/Debug/include -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources-normal/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-Swift.h -working-directory /tmp/tend-fixture/Tend\ Fixture -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules/SwiftShims-8UO1N9GR7FH36ESUX525OX81R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules/_SwiftConcurrencyShims-3GSG97UFFCJD9BTVEBF11KX3F.pcm
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ Fixture (in target 'Fixture' from project 'Fixture')
+
+SwiftCompile normal arm64 (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    
+
+SwiftCompile normal arm64 Compiling\ Greeting.swift /tmp/tend-fixture/Tend\ Fixture/Fixture/Greeting.swift (in target 'Fixture' from project 'Fixture')
+
+SwiftCompile normal arm64 /tmp/tend-fixture/Tend\ Fixture/Fixture/Greeting.swift (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-SwiftPerFileCompile Greeting.swift
+
+SwiftCompile normal arm64 Compiling\ Call\ Site.swift /tmp/tend-fixture/Tend\ Fixture/Fixture/More\ Sources/Call\ Site.swift (in target 'Fixture' from project 'Fixture')
+
+SwiftCompile normal arm64 /tmp/tend-fixture/Tend\ Fixture/Fixture/More\ Sources/Call\ Site.swift (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-SwiftPerFileCompile Call\ Site.swift
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for Fixture (in target 'Fixture' from project 'Fixture')
+
+SwiftDriver\ Compilation\ Requirements Fixture normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Fixture -O @/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -index-store-path /tmp/tend-fixture/dd/Index.noindex/DataStore -swift-version 6 -I /tmp/tend-fixture/dd/Build/Products/Debug -F /tmp/tend-fixture/dd/Build/Products/Debug -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/tend-fixture/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Products/Debug/include -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources-normal/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-Swift.h -working-directory /tmp/tend-fixture/Tend\ Fixture -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Headers/Fixture-Swift.h /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-Swift.h (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-swiftHeaderTool -arch arm64 /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-Swift.h -o /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Headers/Fixture-Swift.h
+
+Copy /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.swiftmodule /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.swiftmodule
+
+Copy /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.abi.json /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.abi.json (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.abi.json /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.abi.json
+
+Copy /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftsourceinfo (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftsourceinfo /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/Project/arm64-apple-macos.swiftsourceinfo
+
+Copy /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.swiftdoc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftdoc (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftdoc /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Modules/Fixture.swiftmodule/arm64-apple-macos.swiftdoc
+
+CompileC /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Twice.o /tmp/tend-fixture/Tend\ Fixture/Fixture/More\ Sources/Twice.mm normal arm64 objective-c++ com.apple.compilers.llvm.clang.1_0.compiler (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    
+    Using response file: /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/af3fcb34312c57c0f52879cdce924b91-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c++ -ivfsstatcache /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos14.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-implicit-atomic-properties -Wno-objc-interface-ivars -Wno-arc-repeated-use-of-weak -Wno-non-virtual-dtor -Wno-overloaded-virtual -Wno-exit-time-destructors -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wno-undeclared-selector -Wno-deprecated-implementations -Wno-c++11-extensions -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Winvalid-offsetof -Wno-sign-conversion -Wno-infinite-recursion -Wno-move -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-range-loop-analysis -Wno-semicolon-before-method-body -index-store-path /tmp/tend-fixture/dd/Index.noindex/DataStore @/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/af3fcb34312c57c0f52879cdce924b91-common-args.resp -MMD -MT dependencies -MF /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Twice.d --serialize-diagnostics /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Twice.dia -c /tmp/tend-fixture/Tend\ Fixture/Fixture/More\ Sources/Twice.mm -o /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Twice.o -index-unit-output-path /Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Twice.o
+
+CompileC /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Counter.o /tmp/tend-fixture/Tend\ Fixture/Fixture/Counter.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    
+    Using response file: /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c -ivfsstatcache /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -target arm64-apple-macos14.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Wno-return-type -Wno-implicit-atomic-properties -Wno-objc-interface-ivars -Wno-arc-repeated-use-of-weak -Wno-missing-braces -Wparentheses -Wswitch -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Wno-unused-variable -Wunused-value -Wno-empty-body -Wno-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wno-constant-conversion -Wno-int-conversion -Wno-bool-conversion -Wno-enum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wno-undeclared-selector -Wno-deprecated-implementations -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Wno-sign-conversion -Wno-infinite-recursion -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-semicolon-before-method-body -index-store-path /tmp/tend-fixture/dd/Index.noindex/DataStore @/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp -MMD -MT dependencies -MF /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Counter.d --serialize-diagnostics /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Counter.dia -c /tmp/tend-fixture/Tend\ Fixture/Fixture/Counter.m -o /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Counter.o -index-unit-output-path /Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Counter.o
+
+SwiftDriverJobDiscovery normal arm64 Compiling Call Site.swift (in target 'Fixture' from project 'Fixture')
+
+SwiftDriverJobDiscovery normal arm64 Compiling Greeting.swift (in target 'Fixture' from project 'Fixture')
+
+SwiftDriver\ Compilation Fixture normal arm64 com.apple.xcode.tools.swift.compiler (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-Swift-Compilation -- /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name Fixture -O @/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -target arm64-apple-macos14.0 -g -module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -index-store-path /tmp/tend-fixture/dd/Index.noindex/DataStore -swift-version 6 -I /tmp/tend-fixture/dd/Build/Products/Debug -F /tmp/tend-fixture/dd/Build/Products/Debug -c -j8 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/tend-fixture/dd/SDKStatCaches.noindex/macosx27.2-26B118-a7ff82d74745d5ef33555b35c4238456.sdkstatcache -output-file-map /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-OutputFileMap.json -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/tend-fixture/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules -emit-dependencies -emit-module -emit-module-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule -serialize-diagnostics -dependency-scan-serialize-diagnostics-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-dependency-scan.dia -validate-clang-modules-once -clang-build-session-file /tmp/tend-fixture/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -fmodules-prune-interval\=86400 -Xcc -fmodules-prune-after\=345600 -emit-const-values -const-gather-protocols-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-generated-files.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-own-target-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture-project-headers.hmap -Xcc -I/tmp/tend-fixture/dd/Build/Products/Debug/include -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources-normal/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources/arm64 -Xcc -I/tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture-Swift.h -working-directory /tmp/tend-fixture/Tend\ Fixture -experimental-emit-module-separately -disable-cmo
+
+Ld /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Fixture normal (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -Xlinker -reproducible -target arm64-apple-macos14.0 -dynamiclib -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -Os -Xlinker -no_warn_duplicate_libraries -L/tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -L/tmp/tend-fixture/dd/Build/Products/Debug -F/tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug -F/tmp/tend-fixture/dd/Build/Products/Debug -filelist /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.LinkFileList -install_name /Library/Frameworks/Fixture.framework/Versions/A/Fixture -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -object_path_lto -Xlinker /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_lto.o -Xlinker -dependency_info -Xlinker /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_dependency_info.dat -fobjc-arc -fobjc-link-runtime -L/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/macosx -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.swiftmodule -o /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Fixture
+
+ExtractAppIntentsMetadata (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Fixture --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk --xcode-version 27B52 --platform-family macOS --deployment-target 14.0 --bundle-identifier dev.tend.fixture --output /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Resources --target-triple arm64-apple-macos14.0 --binary-file /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Fixture --dependency-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture_dependency_info.dat --stringsdata-file /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftFileList --metadata-file-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyMetadataFileList --static-metadata-file-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Fixture.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/tend-fixture/dd/Build/Intermediates.noindex/Fixture.build/Debug/Fixture.build/Objects-normal/arm64/Fixture.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
+2026-12-25 20:52:51.491 appintentsmetadataprocessor[69731:15593131] Starting App Intents metadata extraction
+2026-12-25 20:52:51.499 appintentsmetadataprocessor[69731:15593131] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+
+GenerateTAPI /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Versions/A/Fixture.tbd (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/tapi stubify -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.2.sdk -F/tmp/tend-fixture/dd/Build/Products/Debug -L/tmp/tend-fixture/dd/Build/Products/Debug /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework/Versions/A/Fixture -o /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Versions/A/Fixture.tbd
+
+RegisterExecutionPolicyException /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    builtin-RegisterExecutionPolicyException /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework
+
+Touch /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /usr/bin/touch -c /tmp/tend-fixture/dd/Build/Products/Debug/Fixture.framework
+
+SymLink /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Fixture.tbd /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Versions/A/Fixture.tbd (in target 'Fixture' from project 'Fixture')
+    cd /tmp/tend-fixture/Tend\ Fixture
+    /bin/ln -sfh /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Versions/A/Fixture.tbd /tmp/tend-fixture/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug/Fixture.framework/Fixture.tbd
+
+PruneExplicitPrecompiledModules /tmp/tend-fixture/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/tend-fixture/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/tend-fixture/dd/SDKExplicitPrecompiledModules
+
+warning: Traditional headermap style is no longer supported; please migrate to using separate headermaps and set 'ALWAYS_SEARCH_USER_PATHS' to NO. (in target 'Fixture' from project 'Fixture')
+** BUILD SUCCEEDED **
+

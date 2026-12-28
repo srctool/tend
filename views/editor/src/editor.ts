@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tend contributors
 
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
-import { bracketMatching } from "@codemirror/language";
+import { bracketMatching, indentUnit } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import {
@@ -13,6 +13,7 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
+import { DEFAULTS, type Prefs } from "@srctool/tend-shared";
 
 import { editorKeymap, platform } from "./actions/keymap.js";
 import { searchSupport } from "./actions/search.js";
@@ -20,6 +21,18 @@ import { languageFor } from "./language.js";
 import { croftTheme } from "./theme.js";
 
 const theme = new Compartment();
+const settings = new Compartment();
+
+function fromPrefs({ fontSize, fontFamily, tabSize }: Prefs): Extension {
+  return [
+    EditorState.tabSize.of(tabSize),
+    indentUnit.of(" ".repeat(tabSize)),
+    EditorView.theme({
+      "&": { fontSize: `${fontSize}px` },
+      ...(fontFamily ? { ".cm-scroller": { fontFamily: `${fontFamily}, monospace` } } : {}),
+    }),
+  ];
+}
 
 export interface EditorOptions {
   filename: string;
@@ -41,6 +54,7 @@ export function editorExtensions(opts: EditorOptions): Extension[] {
     keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap]),
     languageFor(opts.filename),
     theme.of(croftTheme(opts.dark)),
+    settings.of(fromPrefs(DEFAULTS)),
   ];
 }
 
@@ -54,4 +68,8 @@ export function createEditor(parent: HTMLElement, doc: string, opts: EditorOptio
 /** Swaps the theme in place, so cursor and scroll stay where they are. */
 export function setDark(view: EditorView, dark: boolean): void {
   view.dispatch({ effects: theme.reconfigure(croftTheme(dark)) });
+}
+
+export function setPrefs(view: EditorView, prefs: Prefs): void {
+  view.dispatch({ effects: settings.reconfigure(fromPrefs(prefs)) });
 }

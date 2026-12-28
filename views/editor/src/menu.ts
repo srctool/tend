@@ -13,6 +13,15 @@ export interface MenuTarget {
   split(): void;
   goToLine(): void;
   commentLine(): void;
+  goToDeclaration(): void;
+  goToImplementation(): void;
+  findUsages(): void;
+  fileStructure(): void;
+  typeHierarchy(): void;
+  callHierarchy(): void;
+  buildInfo(): void;
+  back(): void;
+  forward(): void;
 }
 
 /** `owner.area.verb`, as the host requires; the owner is the sprout's id. */
@@ -23,6 +32,23 @@ export const COMMANDS: Array<{ id: string; title: string; run: keyof MenuTarget 
   { id: "srctool.tend.editor.split", title: en.editor.split, run: "split" },
   { id: "srctool.tend.editor.goToLine", title: en.menu.goToLine, run: "goToLine" },
   { id: "srctool.tend.editor.commentLine", title: en.menu.commentLine, run: "commentLine" },
+  {
+    id: "srctool.tend.navigate.declaration",
+    title: en.navigation.declaration,
+    run: "goToDeclaration",
+  },
+  {
+    id: "srctool.tend.navigate.implementation",
+    title: en.navigation.implementation,
+    run: "goToImplementation",
+  },
+  { id: "srctool.tend.navigate.usages", title: en.navigation.usages, run: "findUsages" },
+  { id: "srctool.tend.navigate.structure", title: en.navigation.structure, run: "fileStructure" },
+  { id: "srctool.tend.navigate.types", title: en.navigation.types, run: "typeHierarchy" },
+  { id: "srctool.tend.navigate.calls", title: en.navigation.calls, run: "callHierarchy" },
+  { id: "srctool.tend.lsp.buildInfo", title: en.navigation.buildInfo, run: "buildInfo" },
+  { id: "srctool.tend.navigate.back", title: en.navigation.back, run: "back" },
+  { id: "srctool.tend.navigate.forward", title: en.navigation.forward, run: "forward" },
 ];
 
 export interface CommandClient {

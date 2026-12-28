@@ -94,6 +94,40 @@ try {
   await page.getByRole("button", { name: "New Terminal", exact: true }).click();
   await until(async () => (await bar.count()) === 0);
 
+  // FR-11: what an agent ran itself has a read-only tab, named after the chat.
+  const ran = (output) =>
+    harness.notify("events.event", {
+      topic: "srctool.farmhand.agent.command",
+      payload: { agent: "claude", chat: { id: "c", title: "Fix login" }, command: "ls", output },
+    });
+  await ran("alpha\n");
+  await tab("Fix login").waitFor();
+  await tab("Fix login").click();
+  await ran("alpha\nbeta\n");
+  await until(async () => (await screen()).includes("beta"));
+  assert.equal((await screen()).match(/alpha/g).length, 1);
+  assert.match(await bar.innerText(), /Read only/);
+
+  // FR-12, AC-4: a run asks for the companion, which shows the panel's terminals.
+  assert.ok(harness.shown.includes("terminals"));
+  const beside = await browser.newPage();
+  beside.on("pageerror", (error) => errors.push(error.message));
+  await beside.goto(`${harness.url}companion.html`);
+  const there = () => beside.locator(".xterm-rows").innerText();
+  const list = beside.getByRole("combobox");
+  await list.waitFor();
+  await list.selectOption({ label: "Fix login" });
+  await until(async () => (await there()).includes("beta"));
+  await page.getByRole("button", { name: "New Terminal", exact: true }).click();
+  await until(
+    async () => (await list.locator("option").count()) === (await page.getByRole("tab").count()),
+  );
+  const last = await list.locator("option").last().getAttribute("value");
+  await list.selectOption(last);
+  await beside.locator(".xterm-helper-textarea").focus();
+  await beside.keyboard.type("echo from-$((40+4))\n");
+  await until(async () => (await there()).includes("from-44"));
+
   assert.deepEqual(errors, []);
   console.log("terminal e2e: ok");
 } finally {

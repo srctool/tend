@@ -27,6 +27,25 @@ jobs:
       - run: pnpm -r build
       - run: pnpm -r test
 
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
   dco:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -40,9 +59,12 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # Four squash merges kept no Signed-off-by line, though every commit in their pull
-          # requests (#40, #51, #55, #56) had one and passed this check. History is not rewritten.
+          # requests (#40, #51, #55, #56) had one and passed this check. Four more (#57, #59, #60,
+          # #61) kept theirs, but in the middle of a line. History is not rewritten.
           squashed="79ec27363d42c7677506697eb699a7c678cf7809 e6e668cf5a35281aaf95cd9354edea0fadaf82a0
-            5ab472bd495fcd783322f66dd29831033ccf2cab d614a809a7649918cc6be2f84c944e1f5ea2abe6"
+            5ab472bd495fcd783322f66dd29831033ccf2cab d614a809a7649918cc6be2f84c944e1f5ea2abe6
+            1ae07f70e184a1ac971f93049b912f15cb48cb7d 70b164504ef470faf48e6eac4482522a1f5b7c1c
+            1746ac26316d531de12529710e16e5c3c7099030 b782187b5cc74cca6e8ceb3b11c937584762f841"
           missing=""
           for sha in $(git log --no-merges --format=%H "origin/$BASE_REF..$HEAD_SHA"); do
             case "$squashed" in *"$sha"*) continue ;; esac

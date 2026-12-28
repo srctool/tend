@@ -73,6 +73,27 @@
 - 2026-12-25: M1-15 (#24) fix: in Croft the pill showed the project id as the main checkout's name (`croft://local/{projectId}/`); it now uses the project's name. Not run in real Croft.
 - 2026-12-25: release workflow checks the package on macOS, Windows and Linux (Wiki: provide Windows and Linux installers).
 - Ruling: one `.sprout` for all three systems, not one per target — Tend has no sidecar, so the three would be identical — cost if wrong: add a matrix to the pack job; M2-1 must add one anyway.
+- 2026-12-25: M2 started (Wiki): language work runs in parallel sessions. Shared base (M2-1a): `tend-core` reads a language manifest and finds a project root; one module per language.
+- Ruling: `milestone/m2` is cut from `milestone/m1`, not `develop` — M1 waits on srctool/croft#260 and M2 builds on it — cost if wrong: one more merge when M1 lands in `develop`.
+- Ruling: `deny.toml` also allows Unicode-3.0, which is not on AGENTS.md §6's list — `unicode-ident` requires it and every derive macro pulls it in — cost if wrong: hand-write the manifest parsing.
+- 2026-12-25: M2-4 (#30), the part that can start: `extensions/swift/` and `tend-core` parse an `xcodebuild` log into `compile_commands.json` and detect stale build information. Running `sourcekit-lsp` in Tend waits on M2-1; loading the extension waits on Croft.
+- Ruling: build information is refreshed with `COMPILER_INDEX_STORE_ENABLE=YES` — a command-line build writes no index otherwise, and references came back empty on the fixture — cost if wrong: a slower build than needed.
+- Ruling: a log's entries are merged into the database, not written over it — an incremental build logs only what it compiled again — cost if wrong: an entry for a file that left the target stays until a clean build.
+- Ruling: a Swift or Objective-C file the database does not have counts as stale, even one no built target compiles (tests, for one) — a file added since the build looks the same — cost if wrong: a project that always reads as stale; build with `build-for-testing` or read the target's file list.
+- Ruling: the port also reads Objective-C++ (`.mm`), which the M0 spike skipped — the extension handles `.mm` — cost if wrong: none.
+- Ruling: paths are not converted, so the project has to be opened with the spelling the build writes (`xcodebuild` writes `/tmp` for `/private/tmp`) — the index follows that spelling — cost if wrong: M2-1 maps the two spellings.
+- Ruling: `tend-core` adds `serde_json` and `shlex` (MIT or Apache-2.0) — JSON output and the log's shell quoting — cost if wrong: hand-write both.
+- 2026-12-25 M2-2 (#28) built: Flutter extension manifest, Dart project root, recorded `dart language-server` session (Dart SDK 3.13.1). Replay through Tend waits on M2-1; loading the extension waits on a Croft listing API.
+- Ruling: `extensions/flutter/sprout.toml` is the vault's manifest whole (debugger, tests, devices too) plus `name`, `version`, `license` from Croft's Plugin Model — the spec shows one manifest; nothing reads the extra keys before M3 — cost if wrong: delete the lines.
+- Ruling: the manifest declares no permissions — a permission change needs Wiki's yes, and nothing starts the server yet — cost if wrong: add `process` before packaging.
+- Ruling: a Dart file with no `pubspec.yaml` up to the project folder has no root (`None`) — the plan names only `pubspec.yaml`; the sidecar decides the fallback — cost if wrong: one line in `dart.rs`.
+- Ruling: the recorded session is `tests/fixtures/lsp/sessions/dart.json` (`{ server, messages: [{ from, message }] }`), checked by a Node test — no replay format exists yet — cost if wrong: M2-1 converts or re-records it.
+- 2026-12-25: M2-3 (#29) Kotlin, startable part: manifest, Gradle root, download gate with checksum, licence dialog. The server is not downloaded (no licence link; `tools.ensure` waits on Croft) and nothing is wired to a view or sidecar yet.
+- Ruling: the pin is standalone server 271.6135.0, not the probed 271.4960.0 — JetBrains no longer offers that build — cost if wrong: change the pin and rerun the M0-4 probe.
+- Ruling: the pin has no licence link, so it downloads nothing — the release page states no licence for the standalone archive (its JetBrains Free Plugin License note is about the VS Code extension, and the repository's `LICENSE.txt` is Apache-2.0) — cost if wrong: Kotlin stays off until one link is filled in.
+- Ruling: the Gradle root is the nearest `settings.gradle(.kts)`, else the nearest `build.gradle(.kts)` — a module's build file is not the build — cost if wrong: one line in `languages/kotlin.rs`.
+- Ruling: the server command is `intellij-server --stdio` — the README names the launcher and the M0 probe passed `--stdio` to the extension's server; neither was run on this archive — cost if wrong: change the manifest.
+- 2026-12-25: Wiki: the automatic Kotlin server download stays off for now (`licence: None`). Filed srctool/croft#305 (list installed extensions) and srctool/croft#306 (`tools.ensure` downloads and verifies).
 - 2026-12-26: Wiki: "Autopilot until Tend's next GitHub release: I approve every fix and everything needed to get there ... Tend's needs on srctool/croft (#260, #305, #306 and any new ones) are approved, and Croft builds them first. Don't stop to ask me." No force-push, rebase, deleting develop, or changing repo settings or secrets.
 - Ruling: the next release is M1 (v0.1.0-m1.1, pre-release) once switching works on a released Croft — Wiki had set M1 to release after croft#260; #305 and #306 are M2's and do not gate it — cost if wrong: a second release.
 - Ruling: the switcher asks Croft for the worktrees (`projects.worktrees`, croft PR 307) and falls back to git's files, then opens the choice with `projects.open` — the only way to switch back from a linked worktree — cost if wrong: drop `hostWorktrees`.
@@ -82,3 +103,45 @@
 - Ruling: M1 takes only the version from Croft 0.9.0; terminal `command`/`env`, settings and the mirror topic stay in M2 — release what was planned — cost if wrong: agent runs stay POSIX-only one release longer.
 - 2026-12-26: `dco` failed on #64: four squash merges (79ec273, e6e668c, 5ab472b, d614a80) dropped the sign-off.
 - Ruling: CI skips exactly those four commits in the sign-off check — their pull requests (#40, #51, #55, #56) were signed off and passed it, and history is not rewritten — cost if wrong: revert the lines and sign off by another commit.
+- 2026-12-27: Tend v0.1.0-m1.1 published as a pre-release (M1; #64 into develop, #66 into main). Hand checks in plans/release-checks.md are still to do; #10 stays open until they pass. The autopilot to the release is over.
+- 2026-12-27: `develop` (M1 as released) merged into `milestone/m2` (Wiki).
+- 2026-12-27: Wiki: finish the current tasks on autopilot, let Croft build what Tend needs, then release.
+- 2026-12-27: in real Croft 0.9.0 the terminal did not start: the project was not trusted (`trust.toml` lists none), and Tend dropped Croft's reason (#68). Now shown. Asked Croft to offer the trust question (srctool/croft#337).
+- Ruling: the panel shows Croft's message and points to Settings › Permissions, not the UI Specification's "Settings › Terminal" — Tend has no terminal settings before M2-13 and the cause is Croft's to name — cost if wrong: one string.
+- 2026-12-27: no file tree in real Croft 0.9.0 (#68): Croft draws none since ADR-71 (srctool/croft#195) and Tend had no side view. Added `views/files`. Asked Croft to ship the SDK tree component (srctool/croft#338).
+- Ruling: Tend draws its own small tree now instead of waiting for `<croft-file-tree>` — ADR-71 allows a sprout's own — cost if wrong: swap the view for the component.
+- Ruling: a click selects and a double click or Enter opens, as in IntelliJ (TD-6); `.git` and `.DS_Store` are hidden; ignored files are shown — cost if wrong: small changes to the view.
+- 2026-12-27: M2-1b (#27): the LSP client in `tend-core` — framing, requests, one restart with the documents sent again, `tend-lsp-server-missing`, and the recorded Dart session replayed. The sidecar process, the view client and packaging are not built yet.
+- Ruling: documents are sent whole on each change, and a server's own requests get an empty answer — every server accepts the first, and Tend has no server settings yet — cost if wrong: incremental sync and a configuration map.
+- 2026-12-27: M2-13 (#25): font size and family, tab size and shell as Croft settings, applied without reopening.
+- Ruling: tab size defaults to 2 and sets the indent too — the editor indented by 2 before — cost if wrong: change one default.
+- Ruling: the shell setting is for the terminals the user opens, not agent runs — `tend_run` writes a POSIX command line — cost if wrong: agent runs in the chosen shell.
+- 2026-12-27: M2-12 (#21): agent tabs named after the chat with the agent in the bar; a read-only tab per chat for `srctool.farmhand.agent.command`. Not run with Farmhand.
+- Ruling: a name the agent passed to `tend_run` wins over the chat's title — the agent knows what the run is — cost if wrong: one line in `tools.ts`.
+- Ruling: a mirror tab does not take the screen from the tab in use — cost if wrong: activate it.
+- 2026-12-27: M2-11 (#22): the Terminal companion, told of the panel's tabs over the sprout's own topics. Not run in real Croft.
+- Ruling: the companion is a second page of `views/terminal`, not `views/companion` as 02 - Architecture has it — it shares the terminal code — cost if wrong: move two files.
+- Ruling: the companion keeps the panel's size and never resizes the PTY — two sizes would fight — cost if wrong: resize while the panel is hidden.
+- 2026-12-27: M2-1 (#27): `crates/tend-sidecar` answers `tend.lsp.*` over stdio and publishes diagnostics. Not yet in `sprout.toml` or the package: that needs `fs.direct` and `process.spawn` permissions, which are the user's decision.
+- Ruling: `didOpen`/`didChange`/`didClose` also take `serverId`, in LSP's shapes — a server per language and root needs naming — cost if wrong: views change with the protocol note.
+- Ruling: `serverId` is the language and root, so starting twice reuses the server — cost if wrong: one server too few.
+- Ruling: language extensions are read from `--extensions <folder>` (development only) until croft#305 — keeps TD-3 — cost if wrong: the flag is deleted.
+- 2026-12-28: the user approved `fs.direct` and `process.spawn` for the `lsp` part ("Yes", to that question). M2-1 (#27): the part, `[sidecar]` and per-target packaging.
+- Ruling: the process permission names `dart`, `sourcekit-lsp` and `xcodebuild`; Kotlin's server is added with croft#306 — only what is run today — cost if wrong: one manifest line.
+- 2026-12-28: M2-5 (#35): errors, completion, hover and Reformat Code in the editor. `pnpm e2e:lsp` passes against the real Dart server (not run in Croft; Swift not tried).
+- Ruling: snippet placeholders are written as plain text, without tab stops — simpler — cost if wrong: add CodeMirror snippets.
+- Ruling: `tend_problems` asks the sidecar (`tend.lsp.problems`, not in 03 - Protocol) and lists only files a server has been told of — no whole-project analysis — cost if wrong: add workspace diagnostics.
+- 2026-12-28: M2-6 (#31) and M2-7 (#32): declaration, implementations, usages, Back and Forward. Dart only tried.
+- Ruling: the results list (T12) is in the editor view, not `views/navigation` — no cross-view state — cost if wrong: move one file.
+- Ruling: go-to-line and file opens are not remembered by Back, only navigation jumps — cost if wrong: push in two more places.
+- 2026-12-28: M2-8 (#33) and M2-9 (#34): type and call hierarchy, file structure. Dart only tried.
+- Ruling: structure and hierarchies are lists in the editor view, not `views/structure` or `views/navigation`; structure follows the cursor while open — as for usages — cost if wrong: move to views of their own.
+- 2026-12-28: M2-4 (#30): the sidecar builds Xcode build information on request (`tend.lsp.buildInfo`) and says when it is missing or stale.
+- Ruling: the build runs only from the menu, not on opening a file — it runs the project's build scripts — cost if wrong: call it on start.
+- Ruling: the Xcode project is looked for in the root, `ios/` and `macos/` — where app templates put it — cost if wrong: a deeper search.
+- 2026-12-28: srctool/croft#305 is merged (not yet released): the sidecar asks `providers.extensions`; Tend provides `srctool.tend/language@1`; the Dart and Swift extensions are packed as their own files.
+- Ruling: an extension's `[language]` moved to `language.toml` beside its `sprout.toml`, read from the listed `dir` — Croft's manifest refuses unknown keys — cost if wrong: move it back when Croft allows it.
+- 2026-12-28: M2 released as v0.2.0-m2.1 (pre-release).
+- Ruling: not 1.0 yet — Kotlin and Ask Farmhand are missing and nothing has run in real Croft — cost if wrong: retag as 1.0.0 after the checks.
+- Ruling: `api = ">=0.9, <0.11"` — Croft's next release, which has `providers.extensions`, will likely be 0.10, and `^0.9` would refuse it — cost if wrong: a breaking 0.10 shows at runtime; narrow the range.
+- Ruling: the sign-off check skips four more squash merges (#57, #59, #60, #61) — each pull request's commits were signed off, the squash put the line mid-paragraph, and history is not rewritten — cost if wrong: drop them and rebase with Wiki's yes.

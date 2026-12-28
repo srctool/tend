@@ -4,7 +4,7 @@
 // The agent's run tools (FR-9), as 03 - Protocol has them. The host asks the user before an
 // `act` tool runs; here the input is checked and the folder is held inside the project (NFR-5).
 
-import { RpcError } from "@srctool/sprout";
+import { type McpCaller, RpcError } from "@srctool/sprout";
 import { RunNotFound, type Runs } from "@srctool/tend-shared";
 
 export const OUTSIDE_PROJECT = -32010;
@@ -49,11 +49,14 @@ function count(input: Record<string, unknown>, name: string): number | undefined
 export interface ToolContext {
   runs: Runs;
   roots(): Promise<readonly string[]>;
+  /** The language servers' diagnostics, from the sidecar (FR-18). */
+  problems(path?: string): Promise<unknown>;
 }
 
-export function runTools({ runs, roots }: ToolContext) {
-  const tools: Record<string, (input: Record<string, unknown>) => Promise<unknown>> = {
-    async run(input) {
+export function runTools({ runs, roots, problems }: ToolContext) {
+  type Tool = (input: Record<string, unknown>, caller?: McpCaller) => Promise<unknown>;
+  const tools: Record<string, Tool> = {
+    async run(input, caller) {
       const command = text(input, "command");
       const cwd = input.cwd === undefined ? undefined : text(input, "cwd");
       const env = (input.env ?? {}) as Record<string, unknown>;
@@ -65,9 +68,18 @@ export function runTools({ runs, roots }: ToolContext) {
       const run = await runs.start(command, {
         cwd: folderFor(await roots(), cwd),
         env: env as Record<string, string>,
-        ...(typeof input.name === "string" && input.name ? { name: input.name } : {}),
+        // FR-10: a tab is named after the chat that asked, unless the agent named it.
+        ...(typeof input.name === "string" && input.name
+          ? { name: input.name }
+          : caller?.chat?.title
+            ? { name: caller.chat.title }
+            : {}),
+        ...(caller ? { by: caller.agent } : {}),
       });
       return { runId: run.id, tab: run.name };
+    },
+    async problems(input) {
+      return problems(input.path === undefined ? undefined : text(input, "path"));
     },
     async output(input) {
       return runs.read(text(input, "runId"), count(input, "since"), count(input, "tail"));
@@ -81,11 +93,11 @@ export function runTools({ runs, roots }: ToolContext) {
     },
   };
 
-  return async (tool: string, input: unknown): Promise<unknown> => {
+  return async (tool: string, input: unknown, caller?: McpCaller): Promise<unknown> => {
     const run = Object.hasOwn(tools, tool) ? tools[tool] : undefined;
     if (!run) throw new RpcError(-32601, `no tool ${tool}`);
     try {
-      return await run((input ?? {}) as Record<string, unknown>);
+      return await run((input ?? {}) as Record<string, unknown>, caller);
     } catch (error) {
       if (error instanceof RunNotFound) throw new RpcError(error.code, error.message, error.data);
       throw error;

@@ -1,0 +1,21 @@
+// !$*UTF8*$!
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (C) 2026 Tend contributors
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		A10000000000000000000001 = {isa = PBXProject; buildConfigurationList = A10000000000000000000006; compatibilityVersion = "Xcode 16.0"; mainGroup = A10000000000000000000002; productRefGroup = A10000000000000000000002; targets = (A10000000000000000000004); };
+		A10000000000000000000002 = {isa = PBXGroup; children = (A10000000000000000000003, A10000000000000000000005); sourceTree = "<group>"; };
+		A10000000000000000000003 = {isa = PBXFileSystemSynchronizedRootGroup; path = Fixture; sourceTree = "<group>"; };
+		A10000000000000000000004 = {isa = PBXNativeTarget; name = Fixture; productName = Fixture; productType = "com.apple.product-type.framework"; productReference = A10000000000000000000005; buildConfigurationList = A10000000000000000000007; buildPhases = (A10000000000000000000008); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A10000000000000000000003); };
+		A10000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = Fixture.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000006 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000009); defaultConfigurationName = Debug; };
+		A10000000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (A1000000000000000000000A); defaultConfigurationName = Debug; };
+		A10000000000000000000008 = {isa = PBXSourcesBuildPhase; files = (); };
+		A10000000000000000000009 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {SDKROOT = macosx; MACOSX_DEPLOYMENT_TARGET = 14.0; SWIFT_VERSION = 6.0; CLANG_ENABLE_OBJC_ARC = YES; }; };
+		A1000000000000000000000A = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = Fixture; PRODUCT_BUNDLE_IDENTIFIER = dev.tend.fixture; GENERATE_INFOPLIST_FILE = YES; CODE_SIGNING_ALLOWED = NO; }; };
+	};
+	rootObject = A10000000000000000000001;
+}

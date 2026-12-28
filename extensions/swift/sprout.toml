@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 Tend contributors
+
+kind = "extension"
+extends = "srctool.tend/language@1"
+id = "srctool.tend-swift"
+name = "Swift and Objective-C"
+version = "0.1.0"
+api = ">=0.9, <0.11"
+license = "MPL-2.0"
+
+# What Tend reads is in language.toml: Croft's manifest takes no keys of an interface's own.

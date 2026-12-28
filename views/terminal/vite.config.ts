@@ -7,5 +7,8 @@ export default defineConfig({
   // The host serves the view from a path it chooses.
   base: "./",
   // Views have no network (`connect-src 'none'`), and the polyfill fetches.
-  build: { modulePreload: { polyfill: false } },
+  build: {
+    modulePreload: { polyfill: false },
+    rolldownOptions: { input: ["index.html", "companion.html"] },
+  },
 });

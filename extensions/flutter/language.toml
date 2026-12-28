@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2026 Tend contributors
+
+[language]
+files = ["*.dart", "pubspec.yaml"]
+server = { command = "dart", args = ["language-server", "--protocol=lsp"] }
+debugger = { command = "flutter", args = ["debug_adapter"] }
+tests = "flutter-test"
+
+[devices]
+uses = "devices" # device picker from Greenhouse
