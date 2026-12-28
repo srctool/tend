@@ -141,3 +141,6 @@
 - Ruling: the Xcode project is looked for in the root, `ios/` and `macos/` — where app templates put it — cost if wrong: a deeper search.
 - 2026-12-28: srctool/croft#305 is merged (not yet released): the sidecar asks `providers.extensions`; Tend provides `srctool.tend/language@1`; the Dart and Swift extensions are packed as their own files.
 - Ruling: an extension's `[language]` moved to `language.toml` beside its `sprout.toml`, read from the listed `dir` — Croft's manifest refuses unknown keys — cost if wrong: move it back when Croft allows it.
+- 2026-12-28: M2 released as v0.2.0-m2.1 (pre-release).
+- Ruling: not 1.0 yet — Kotlin and Ask Farmhand are missing and nothing has run in real Croft — cost if wrong: retag as 1.0.0 after the checks.
+- Ruling: `api = ">=0.9, <0.11"` — Croft's next release, which has `providers.extensions`, will likely be 0.10, and `^0.9` would refuse it — cost if wrong: a breaking 0.10 shows at runtime; narrow the range.
