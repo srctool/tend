@@ -65,7 +65,8 @@ mod tests {
 
     #[test]
     fn fr19_swift_manifest_starts_sourcekit_lsp() {
-        let extension = Extension::parse(MANIFEST).unwrap();
+        let data = include_str!("../../../../extensions/swift/language.toml");
+        let extension = Extension::parse(MANIFEST, data).unwrap();
         assert_eq!(extension.id, "srctool.tend-swift");
         assert_eq!(extension.language.server.command, "sourcekit-lsp");
         for file in ["A.swift", "A.m", "A.mm", "A.h", "Package.swift"] {

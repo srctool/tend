@@ -41,6 +41,7 @@ permissions = { fs = { direct = ["project"] }, process = ["dart", "sourcekit-lsp
 
 # Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
 [interfaces]
+provides = ["srctool.tend/language@1"]
 recommends = ["scm", "devices"]
 
 [[contributes.views]]

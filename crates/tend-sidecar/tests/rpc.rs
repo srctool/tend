@@ -51,6 +51,8 @@ struct Croft {
     frames: Frames,
     held: Vec<Value>,
     events: Vec<Value>,
+    /// The folder of the one extension Croft lists.
+    listed: std::path::PathBuf,
 }
 
 impl Croft {
@@ -84,6 +86,8 @@ impl Croft {
     fn answer(&mut self, message: Value) {
         let result = match message["method"].as_str().unwrap() {
             "fs.localPath" => json!({ "path": "/work/app" }),
+            "providers.extensions" => json!({ "extensions": [
+                { "id": "x", "version": "1", "manifest": {}, "dir": self.listed } ] }),
             "events.publish" => {
                 self.events.push(message["params"].clone());
                 Value::Null
@@ -96,12 +100,24 @@ impl Croft {
 
 #[test]
 fn fr14_serves_a_view_through_croft() {
+    let listed = tempfile::tempdir().unwrap();
+    std::fs::write(
+        listed.path().join("sprout.toml"),
+        "id = \"x\"\nextends = \"srctool.tend/language@1\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        listed.path().join("language.toml"),
+        "[language]\nfiles = [\"*.cpp\"]\nserver = { command = \"listed-server\" }\n",
+    )
+    .unwrap();
     let (from_croft, to) = std::io::pipe().unwrap();
     let (from, to_croft) = std::io::pipe().unwrap();
     let extensions = extensions_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions"));
     assert_eq!(extensions.len(), 3);
     let launcher: Launcher = Arc::new(|command, _, root| {
-        assert_eq!((command, root), ("dart", Path::new("/work/app")));
+        assert!(matches!(command, "dart" | "listed-server"));
+        assert_eq!(root, Path::new("/work/app"));
         server()
     });
     let sidecar = std::thread::spawn(move || {
@@ -113,6 +129,7 @@ fn fr14_serves_a_view_through_croft() {
         frames: Frames::default(),
         held: Vec::new(),
         events: Vec::new(),
+        listed: listed.path().to_path_buf(),
     };
 
     assert_eq!(
@@ -171,6 +188,14 @@ fn fr14_serves_a_view_through_croft() {
         json!({ "root": "croft://local/p", "languageId": "cobol" }),
     );
     assert_eq!(none["error"]["data"]["code"], "tend-lsp-server-missing");
+
+    // What Croft lists is used when the command line gave nothing for the language.
+    let listed = croft.ask(
+        10,
+        "tend.lsp.start",
+        json!({ "root": "croft://local/p", "languageId": "cpp" }),
+    );
+    assert_eq!(listed["result"]["capabilities"]["hoverProvider"], true);
 
     assert_eq!(croft.ask(7, "shutdown", json!({}))["result"], Value::Null);
     croft.send(json!({ "jsonrpc": "2.0", "method": "exit" }));

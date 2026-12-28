@@ -4,7 +4,7 @@
 - Swift and Objective-C in Xcode projects: Tend › Update Xcode Build Information builds the project so that references and usages work, and says when a build is needed.
 - File structure (Mod+F12), type hierarchy (Ctrl+H) and call hierarchy (Ctrl+Alt+H).
 - Go to declaration (Mod+B or Mod+click), implementations (Mod+Alt+B), usages (Alt+F7), and Back and Forward.
-- For Dart, Swift and Objective-C: errors, completion, hover and Reformat Code (Alt+Mod+L), next and previous error (F2, Shift+F2), and the agent tool `tend_problems`. The new language part reads project files and runs `dart`, `sourcekit-lsp` and `xcodebuild`; in Croft it also waits on language extensions (croft#305).
+- For Dart, Swift and Objective-C: errors, completion, hover and Reformat Code (Alt+Mod+L), next and previous error (F2, Shift+F2), and the agent tool `tend_problems`. The new language part reads project files and runs `dart`, `sourcekit-lsp` and `xcodebuild`; in Croft install `tend-flutter` or `tend-swift` too, on a Croft newer than 0.9.0.
 - A Terminals companion shows the panel's terminals beside other sprouts, and opens when an agent starts a run.
 - Agent tabs are named after the chat, and what an agent runs with its own shell shows in a read-only tab (needs Farmhand).
 - Settings for the font, its size, the tab size and the terminal's shell (Croft Settings › Tend). They apply without reopening.

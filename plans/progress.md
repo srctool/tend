@@ -139,3 +139,5 @@
 - 2026-12-28: M2-4 (#30): the sidecar builds Xcode build information on request (`tend.lsp.buildInfo`) and says when it is missing or stale.
 - Ruling: the build runs only from the menu, not on opening a file — it runs the project's build scripts — cost if wrong: call it on start.
 - Ruling: the Xcode project is looked for in the root, `ios/` and `macos/` — where app templates put it — cost if wrong: a deeper search.
+- 2026-12-28: srctool/croft#305 is merged (not yet released): the sidecar asks `providers.extensions`; Tend provides `srctool.tend/language@1`; the Dart and Swift extensions are packed as their own files.
+- Ruling: an extension's `[language]` moved to `language.toml` beside its `sprout.toml`, read from the listed `dir` — Croft's manifest refuses unknown keys — cost if wrong: move it back when Croft allows it.

@@ -46,7 +46,8 @@ mod tests {
     #[test]
     fn fr19_kotlin_manifest_names_its_files_and_server() {
         let manifest = include_str!("../../../../extensions/kotlin/sprout.toml");
-        let extension = Extension::parse(manifest).unwrap();
+        let data = include_str!("../../../../extensions/kotlin/language.toml");
+        let extension = Extension::parse(manifest, data).unwrap();
         assert_eq!(extension.id, "srctool.tend-kotlin");
         assert_eq!(extension.language.server.command, "intellij-server");
         assert_eq!(extension.language.server.args, ["--stdio"]);
