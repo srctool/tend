@@ -218,6 +218,19 @@ command = "srctool.tend.navigate.calls"
 group = "navigate"
 order = 8
 
+# FR-19: a build runs the project's own build steps, so only the user starts one.
+[[contributes.commands]]
+id = "srctool.tend.lsp.buildInfo"
+part = "lsp"
+title = "Update Xcode Build Information"
+
+[[contributes.menus]]
+part = "lsp"
+menu = "sprout"
+command = "srctool.tend.lsp.buildInfo"
+group = "build"
+order = 1
+
 # Settings › Tend. The defaults are those of views/shared/src/prefs.ts.
 [[contributes.settings]]
 part = "editor"

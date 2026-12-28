@@ -6,6 +6,7 @@
 mod host;
 mod paths;
 mod servers;
+mod xcodebuild;
 
 use std::io::{Read, Write};
 use std::path::Path;
@@ -15,7 +16,7 @@ use serde_json::{Value, json};
 use tend_core::language::Extension;
 use tend_core::lsp::Frames;
 
-pub use servers::{DIAGNOSTICS, Launcher};
+pub use servers::{BUILD_INFO, DIAGNOSTICS, Launcher};
 
 /// The language extensions under `folder`, one folder each. One that does not read is skipped.
 pub fn extensions_in(folder: &Path) -> Vec<Extension> {

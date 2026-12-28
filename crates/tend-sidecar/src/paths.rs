@@ -52,6 +52,7 @@ pub fn file_uri(path: &str) -> String {
 #[derive(Debug, Clone)]
 pub struct Roots {
     croft: String,
+    local: String,
     file: String,
 }
 
@@ -67,7 +68,13 @@ impl Roots {
         Self {
             croft: croft_root.trim_end_matches('/').to_owned(),
             file: file_uri(local_path).trim_end_matches('/').to_owned(),
+            local: local_path.to_owned(),
         }
+    }
+
+    /// The project root as an OS path.
+    pub fn local_path(&self) -> &str {
+        &self.local
     }
 
     pub fn file_root(&self) -> &str {
