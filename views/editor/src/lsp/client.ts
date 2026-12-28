@@ -5,6 +5,7 @@
 // without the `lsp` part, or a server for the language, everything here quietly answers nothing.
 
 export const DIAGNOSTICS = "srctool.tend.lsp.diagnostics";
+export const BUILD_INFO = "srctool.tend.lsp.buildInfo";
 
 /** Typing is sent this long after it stops, or before the next question. */
 const PAUSE = 250;
@@ -118,6 +119,11 @@ export class Lsp {
       textDocument: { uri },
     }));
     this.#open.delete(uri);
+  }
+
+  /** Builds the Xcode project of `uri`'s server; the outcome comes as `BUILD_INFO`. */
+  buildInfo(uri: string): Promise<unknown> {
+    return this.#send(uri, "tend.lsp.buildInfo", (serverId) => ({ serverId }));
   }
 
   /** An LSP request about `uri`, after what was typed; undefined when nobody can answer. */

@@ -14,7 +14,7 @@ import {
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
-import { DIAGNOSTICS, Lsp } from "./lsp/client.js";
+import { BUILD_INFO, DIAGNOSTICS, Lsp } from "./lsp/client.js";
 import { type CommandClient, connectMenu } from "./menu.js";
 import { createFile, newFileUri } from "./new-file.js";
 import { handleOpen } from "./opener.js";
@@ -47,11 +47,14 @@ const lsp = new Lsp(
 );
 croft.onNotification("events.event", (params) => {
   const { topic, payload } = params as { topic: string; payload: unknown };
+  if (topic === BUILD_INFO) workspace?.report((payload as { message: string }).message);
   if (topic !== DIAGNOSTICS) return;
   const { path, items } = payload as { path: string; items: unknown };
   workspace?.diagnostics(path, items);
 });
-croft.request("events.subscribe", { topic: DIAGNOSTICS }).catch(() => {});
+for (const topic of [DIAGNOSTICS, BUILD_INFO]) {
+  croft.request("events.subscribe", { topic }).catch(() => {});
+}
 let prefs = readPrefs(croft as unknown as SettingsClient);
 const ready = croft.ready.then(async ({ theme }) => {
   applyTheme(document.documentElement, theme);
@@ -114,6 +117,7 @@ connectMenu(croft as unknown as CommandClient, () => {
       fileStructure: () => editor.navigate("fileStructure"),
       typeHierarchy: () => editor.navigate("typeHierarchy"),
       callHierarchy: () => editor.navigate("callHierarchy"),
+      buildInfo: () => editor.buildInfo(),
       back: () => editor.navigate("back"),
       forward: () => editor.navigate("forward"),
     }

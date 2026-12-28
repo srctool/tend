@@ -136,3 +136,6 @@
 - Ruling: go-to-line and file opens are not remembered by Back, only navigation jumps — cost if wrong: push in two more places.
 - 2026-12-28: M2-8 (#33) and M2-9 (#34): type and call hierarchy, file structure. Dart only tried.
 - Ruling: structure and hierarchies are lists in the editor view, not `views/structure` or `views/navigation`; structure follows the cursor while open — as for usages — cost if wrong: move to views of their own.
+- 2026-12-28: M2-4 (#30): the sidecar builds Xcode build information on request (`tend.lsp.buildInfo`) and says when it is missing or stale.
+- Ruling: the build runs only from the menu, not on opening a file — it runs the project's build scripts — cost if wrong: call it on start.
+- Ruling: the Xcode project is looked for in the root, `ios/` and `macos/` — where app templates put it — cost if wrong: a deeper search.

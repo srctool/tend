@@ -303,6 +303,18 @@ export class Workspace {
     ];
   }
 
+  /** For the Xcode project of the focused Swift or Objective-C file. */
+  buildInfo(): void {
+    const uri = this.#here()?.uri;
+    const language = uri ? languageOf(uri) : undefined;
+    if (!uri || !(language === "swift" || language?.startsWith("objective-c"))) {
+      this.report(en.navigation.buildInfoWhere);
+      return;
+    }
+    this.report(en.navigation.building);
+    void this.#options.lsp?.buildInfo(uri);
+  }
+
   diagnostics(uri: string, items: unknown): void {
     this.#problems.set(uri, items);
     for (const pane of this.#panes) {

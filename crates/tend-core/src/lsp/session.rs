@@ -133,6 +133,13 @@ impl Session {
         result
     }
 
+    /// A fresh server with the same documents, for when what it reads at start has changed.
+    pub fn reload(&mut self) -> Result<(), LspError> {
+        self.restart()?;
+        self.restarted = false;
+        Ok(())
+    }
+
     /// Restarts a server that has ended, once. True when it did.
     fn revive(&mut self) -> Result<bool, LspError> {
         if self.server.alive() {

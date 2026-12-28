@@ -16,8 +16,11 @@ use tend_core::lsp::{Launch, LspError, Notification, Session};
 
 use crate::host::{Host, RpcError};
 use crate::paths::Roots;
+use crate::xcodebuild;
 
 pub const DIAGNOSTICS: &str = "srctool.tend.lsp.diagnostics";
+/// How a build for Xcode's build information went, or that one is needed.
+pub const BUILD_INFO: &str = "srctool.tend.lsp.buildInfo";
 
 /// What `tend.lsp.request` may ask. Rename is not here (TD-7).
 const METHODS: [&str; 17] = [
@@ -81,6 +84,20 @@ fn missing(message: String) -> RpcError {
         message,
         name: Some("tend-lsp-server-missing"),
     }
+}
+
+/// Which languages `sourcekit-lsp` reads an Xcode project for.
+fn needs_xcode(server_id: &str) -> bool {
+    ["swift ", "objective-c ", "objective-cpp "]
+        .iter()
+        .any(|language| server_id.starts_with(language))
+}
+
+fn tell(host: &Host, ok: bool, message: &str) {
+    let _ = host.request(
+        "events.publish",
+        json!({ "topic": BUILD_INFO, "payload": { "ok": ok, "message": message } }),
+    );
 }
 
 fn text<'a>(value: &'a Value, name: &str) -> Result<&'a str, RpcError> {
@@ -177,6 +194,7 @@ impl Servers {
                 self.document(&id, method, params)
             }
             "tend.lsp.request" => self.request(&id, params),
+            "tend.lsp.buildInfo" => self.build_info(&id, &params),
             "tend.lsp.problems" => {
                 let found = listed(&self.problems, params["path"].as_str());
                 self.host.reply(&id, Ok(found));
@@ -221,7 +239,12 @@ impl Servers {
                 })
                 .map(|extension| &extension.language.server)
                 .ok_or_else(|| missing(format!("no language extension for {language}")))?;
-            let worker = self.worker(root, command.command.clone(), command.args.clone());
+            let worker = self.worker(
+                root,
+                command.command.clone(),
+                command.args.clone(),
+                needs_xcode(&server_id),
+            );
             self.workers.insert(server_id.clone(), worker);
         }
         let answer = server_id.clone();
@@ -236,6 +259,7 @@ impl Servers {
         root: String,
         command: String,
         args: Vec<String>,
+        xcode: bool,
     ) -> (Sender<Job>, JoinHandle<()>) {
         let (jobs, queue) = mpsc::channel::<Job>();
         let (host, launcher) = (Arc::clone(&self.host), Arc::clone(&self.launcher));
@@ -248,9 +272,19 @@ impl Servers {
                     let roots = Roots::new(&root, &path.to_string_lossy());
                     let (notify, notifications) = mpsc::channel();
                     forward(Arc::clone(&host), roots.clone(), problems, notifications);
-                    let launch = launcher(&command, &args, &path);
-                    let session = Session::start(launch, roots.file_root().to_owned(), notify)
-                        .map_err(failed)?;
+                    // `sourcekit-lsp` reads the database beside the Xcode project.
+                    let folder = xcode
+                        .then(|| xcodebuild::container(&path))
+                        .flatten()
+                        .map_or_else(|| path.clone(), |found| found.folder);
+                    if xcode && let Some(advice) = xcodebuild::advice(&path) {
+                        tell(&host, false, advice);
+                    }
+                    let launch = launcher(&command, &args, &folder);
+                    let server_root = Roots::new(&root, &folder.to_string_lossy());
+                    let session =
+                        Session::start(launch, server_root.file_root().to_owned(), notify)
+                            .map_err(failed)?;
                     Ok((session, roots))
                 });
             let mut worker = match started {
@@ -294,6 +328,41 @@ impl Servers {
             .map_err(failed)?;
             Ok(json!({}))
         })
+    }
+
+    /// Answers at once and builds on the server's worker; the outcome comes as an event.
+    fn build_info(&mut self, id: &Value, params: &Value) -> Result<(), RpcError> {
+        let server_id = text(&params["serverId"], "serverId")?.to_owned();
+        if !needs_xcode(&server_id) {
+            return Err(RpcError::invalid("not a Swift or Objective-C server"));
+        }
+        let (jobs, _) = self
+            .workers
+            .get(&server_id)
+            .ok_or_else(|| RpcError::new(-32002, "no such server"))?;
+        let host = Arc::clone(&self.host);
+        jobs.send(Box::new(move |worker| {
+            let path = PathBuf::from(worker.roots.local_path());
+            let built = xcodebuild::container(&path)
+                .ok_or_else(|| "no Xcode project in this folder".to_owned())
+                .and_then(|found| xcodebuild::build(&found, &xcodebuild::xcodebuild))
+                .and_then(|files| {
+                    let session = worker.session().map_err(|error| error.message)?;
+                    session.reload().map_err(|error| error.to_string())?;
+                    Ok(files)
+                });
+            match built {
+                Ok(files) => tell(
+                    &host,
+                    true,
+                    &format!("Xcode build information is up to date: {files} files."),
+                ),
+                Err(why) => tell(&host, false, &format!("Xcode build failed: {why}")),
+            }
+        }))
+        .map_err(|_| RpcError::new(-32603, "that server's worker ended"))?;
+        self.host.reply(id, Ok(json!({})));
+        Ok(())
     }
 
     fn request(&mut self, id: &Value, mut params: Value) -> Result<(), RpcError> {
