@@ -57,3 +57,9 @@ export function renameTab(state: Tabs, id: number, name: string): Tabs {
 export function exitTab(state: Tabs, id: number, code?: number): Tabs {
   return change(state, id, { exit: code === undefined ? {} : { code } });
 }
+
+/** A tab that appears by itself takes the screen only when there is nothing else on it. */
+export function addBackgroundTab(state: Tabs, root: string, name: string): Tabs {
+  const added = renameTab(addTab(state, root), state.next, name);
+  return state.active === undefined ? added : { ...added, active: state.active };
+}

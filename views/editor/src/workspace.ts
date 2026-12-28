@@ -4,20 +4,36 @@
 // The panes on screen: tabs over one CodeMirror view per group (FR-1).
 
 import { unifiedMergeView } from "@codemirror/merge";
-import { Compartment, EditorState, type Transaction } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
-import { en } from "@srctool/tend-shared";
+import { Compartment, EditorState, Prec, type Transaction } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
+import {
+  DEFAULTS,
+  en,
+  History,
+  KEYMAP,
+  NAVIGATION,
+  type NavigationId,
+  type Place,
+  type Prefs,
+} from "@srctool/tend-shared";
 
 import { commands, platform } from "./actions/keymap.js";
 import { goToLine } from "./actions/search.js";
 import { conflictBar } from "./conflict-bar.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
-import { editorExtensions, setDark } from "./editor.js";
+import { editorExtensions, setDark, setPrefs } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
 import { gitGutter, type Hunk, marksOf, setMarks } from "./gutter.js";
+import { hierarchyAt, type Kind, type Node } from "./hierarchy.js";
+import { type Lsp, languageOf } from "./lsp/client.js";
+import { positionOf } from "./lsp/convert.js";
+import { lspExtensions, showProblems } from "./lsp/extension.js";
+import { find as findPlaces, type Jump, type Location } from "./navigation.js";
 import { positionAt } from "./opener.js";
+import { Results, type Row } from "./results.js";
 import { fileName, saveAll } from "./save.js";
 import { mirror, Panes, paneKey, replaceWith } from "./split.js";
+import { type Entry, enclosing, entriesOf } from "./symbols.js";
 import { closeTab, emptyLayout, isShown, type Layout, openTab, split } from "./tabs.js";
 import { type WatchClient, Watches } from "./watch.js";
 
@@ -52,6 +68,10 @@ export interface WorkspaceOptions {
   /** The changed lines of a file, or undefined when nobody can tell. */
   hunks(uri: string): Promise<Hunk[] | undefined>;
   dark: boolean;
+  /** Absent in tests that do not need languages. */
+  lsp?: Lsp;
+  /** A file's text, for showing a line of one that is not open. */
+  read?(uri: string): Promise<string>;
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -75,9 +95,16 @@ export class Workspace {
   readonly #status: HTMLElement;
   readonly #empty: HTMLElement;
   #dark: boolean;
+  #prefs: Prefs = DEFAULTS;
   readonly #watches: Watches;
   readonly #compare = new Compartment();
   readonly #git = new Compartment();
+  /** The last diagnostics of each file, for panes that show it later. */
+  readonly #problems = new Map<string, unknown>();
+  readonly #history = new History();
+  readonly #results: Results;
+  /** What the structure list shows, while it follows the cursor. */
+  #structure: { uri: string; entries: Entry[] } | undefined;
   /** The files whose unsaved edits are shown against what is on disk. */
   readonly #comparing = new Set<string>();
 
@@ -90,6 +117,7 @@ export class Workspace {
     this.#row = element("div", "panes", options.root);
     this.#empty = element("p", "empty", this.#row);
     this.#empty.textContent = en.editor.empty;
+    this.#results = new Results(options.root);
     options.root.addEventListener("keydown", (event) => {
       const mod = platform() === "mac" ? event.metaKey : event.ctrlKey;
       if (mod && !event.altKey && !event.shiftKey && event.key === "s") {
@@ -101,6 +129,197 @@ export class Workspace {
 
   report(message: string): void {
     this.#status.textContent = message;
+  }
+
+  /** Where the cursor of the focused editor is. */
+  #here(): (Place & { view: EditorView }) | undefined {
+    const uri = this.layout.groups[this.layout.focused]?.active;
+    const view = this.#panes[this.layout.focused]?.view;
+    if (!uri || !view) return;
+    return { uri, view, offset: view.state.selection.main.head };
+  }
+
+  navigate(action: NavigationId): void {
+    if (action === "back" || action === "forward") {
+      const to = this.#history[action](this.#here());
+      if (to) void this.#goTo(to.uri, () => to.offset);
+      return;
+    }
+    if (action === "fileStructure") return void this.#showStructure();
+    if (action === "typeHierarchy") return void this.#showHierarchy("types");
+    if (action === "callHierarchy") return void this.#showHierarchy("calls");
+    const kinds = {
+      goToDeclaration: "declaration",
+      goToImplementation: "implementation",
+      findUsages: "usages",
+    } as const;
+    void this.#find(kinds[action]);
+  }
+
+  async #goTo(uri: string, offset: (view: EditorView) => number): Promise<void> {
+    if (!(await this.open(uri))) return;
+    const view = this.#panes[this.layout.focused]?.view;
+    if (!view) return;
+    const anchor = Math.min(offset(view), view.state.doc.length);
+    view.dispatch({
+      selection: { anchor },
+      effects: EditorView.scrollIntoView(anchor, { y: "center" }),
+    });
+    view.focus();
+  }
+
+  /** A jump that Back returns from. */
+  #jump({ uri, range }: Location): void {
+    const from = this.#here();
+    if (from) this.#history.push({ uri: from.uri, offset: from.offset });
+    void this.#goTo(uri, (view) =>
+      positionAt(view.state.doc, range.start.line + 1, range.start.character + 1),
+    );
+  }
+
+  async #find(kind: Jump): Promise<void> {
+    const from = this.#here();
+    const { lsp } = this.#options;
+    if (!from || !lsp || !languageOf(from.uri)) return;
+    this.#results.close();
+    this.#structure = undefined;
+    const position = positionOf(from.view.state.doc, from.offset);
+    const found = await findPlaces(
+      (uri, method, params) => lsp.request(uri, method, params),
+      kind,
+      { uri: from.uri, position },
+    );
+    const what = en.navigation[found.kind];
+    const [only, ...others] = found.locations;
+    if (!only) return this.report(en.navigation.none(what));
+    this.report("");
+    // Usages are a list even when there is one: the point is to see them.
+    if (others.length === 0 && found.kind !== "usages") return this.#jump(only);
+    const rows = await Promise.all(
+      found.locations.map(async (location) => ({
+        label: `${fileName(location.uri)}:${location.range.start.line + 1}`,
+        detail: await this.#line(location),
+        go: () => this.#jump(location),
+      })),
+    );
+    this.#results.show(en.navigation.found(what, rows.length), rows);
+  }
+
+  /** The file and cursor, where a language server can be asked about them. */
+  #asking() {
+    const from = this.#here();
+    const { lsp } = this.#options;
+    if (!from || !lsp || !languageOf(from.uri)) return;
+    const position = positionOf(from.view.state.doc, from.offset);
+    const ask = (uri: string, method: string, params: object) => lsp.request(uri, method, params);
+    return { ask, spot: { uri: from.uri, position } };
+  }
+
+  async #showStructure(): Promise<void> {
+    const asking = this.#asking();
+    if (!asking) return;
+    const { uri, position } = asking.spot;
+    const entries = entriesOf(await asking.ask(uri, "textDocument/documentSymbol", {}));
+    const what = en.navigation.structure;
+    if (entries.length === 0) return this.report(en.navigation.none(what));
+    const rows = entries.map(({ name, detail, depth, at }) => ({
+      label: name,
+      detail,
+      depth,
+      go: () => this.#jump({ uri, range: { start: at, end: at } }),
+    }));
+    this.#results.show(what, rows, {
+      filter: true,
+      current: Math.max(enclosing(entries, position), 0),
+    });
+    this.#structure = { uri, entries };
+  }
+
+  async #showHierarchy(kind: Kind): Promise<void> {
+    const asking = this.#asking();
+    if (!asking) return;
+    const [up, down] = await Promise.all(
+      (["up", "down"] as const).map((direction) =>
+        hierarchyAt(asking.ask, kind, direction, asking.spot),
+      ),
+    );
+    const what = en.navigation[kind];
+    if (!up || !down) return this.report(en.navigation.none(what));
+    const row = ({ item, children }: Node): Row => ({
+      label: item.name,
+      detail: item.detail ?? fileName(item.uri),
+      go: () => this.#jump({ uri: item.uri, range: item.selectionRange }),
+      ...(children ? { open: async () => (await children()).map(row) } : {}),
+    });
+    const names =
+      kind === "types"
+        ? [en.navigation.supertypes, en.navigation.subtypes]
+        : [en.navigation.callers, en.navigation.callees];
+    const top = [up, down].map((root, i) => ({ ...row(root), label: names[i] as string }));
+    this.#structure = undefined;
+    this.#results.show(
+      `${what}: ${up.item.name}`,
+      top.map((each) => ({ ...each, detail: up.item.name })),
+    );
+  }
+
+  async #line({ uri, range }: Location): Promise<string> {
+    const open = this.#options.store.get(uri)?.text;
+    const text = open?.toString() ?? (await this.#options.read?.(uri).catch(() => "")) ?? "";
+    return text.split("\n")[range.start.line]?.trim() ?? "";
+  }
+
+  /** The keys and ⌘click that lead elsewhere. */
+  #navigationKeys(uri: string) {
+    const on = platform() === "mac" ? "mac" : "other";
+    return [
+      Prec.high(
+        keymap.of(
+          KEYMAP.flatMap((binding) => {
+            const action = NAVIGATION.find((each) => each === binding.id);
+            if (!action) return [];
+            const run = () => {
+              this.navigate(action);
+              return true;
+            };
+            return [{ key: binding[on], run, preventDefault: true }];
+          }),
+        ),
+      ),
+      languageOf(uri) && this.#options.lsp
+        ? EditorView.domEventHandlers({
+            mousedown: (event, view) => {
+              if (!(on === "mac" ? event.metaKey : event.ctrlKey) || event.button !== 0) return;
+              const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+              if (at === null) return;
+              event.preventDefault();
+              view.dispatch({ selection: { anchor: at } });
+              view.focus();
+              this.navigate("goToDeclaration");
+              return true;
+            },
+          })
+        : [],
+    ];
+  }
+
+  /** For the Xcode project of the focused Swift or Objective-C file. */
+  buildInfo(): void {
+    const uri = this.#here()?.uri;
+    const language = uri ? languageOf(uri) : undefined;
+    if (!uri || !(language === "swift" || language?.startsWith("objective-c"))) {
+      this.report(en.navigation.buildInfoWhere);
+      return;
+    }
+    this.report(en.navigation.building);
+    void this.#options.lsp?.buildInfo(uri);
+  }
+
+  diagnostics(uri: string, items: unknown): void {
+    this.#problems.set(uri, items);
+    for (const pane of this.#panes) {
+      if (pane.key?.endsWith(` ${uri}`)) showProblems(pane.view, items);
+    }
   }
 
   /** Files that may have changed on disk; without a list, every open one. */
@@ -127,6 +346,7 @@ export class Workspace {
     for (const pane of this.#panes) {
       if (pane.key?.endsWith(` ${uri}`)) pane.view.dispatch(spec);
     }
+    this.#options.lsp?.change(uri, () => doc.text.toString());
   }
 
   /**
@@ -246,6 +466,8 @@ export class Workspace {
     this.layout = closeTab(this.layout, uri, group);
     if (!isShown(this.layout, uri)) {
       this.#options.store.close(uri);
+      this.#options.lsp?.close(uri);
+      this.#problems.delete(uri);
       for (const map of [this.#states.states, this.#positions]) {
         for (const key of map.keys()) if (key.endsWith(` ${uri}`)) map.delete(key);
       }
@@ -257,6 +479,11 @@ export class Workspace {
     this.layout = split(this.layout);
     this.render();
     this.#panes[this.layout.focused]?.view.focus();
+  }
+
+  setPrefs(prefs: Prefs): void {
+    this.#prefs = prefs;
+    for (const pane of this.#panes) if (pane.key) setPrefs(pane.view, prefs);
   }
 
   setDark(dark: boolean): void {
@@ -330,6 +557,11 @@ export class Workspace {
   #dispatched(index: number, trs: readonly Transaction[]): void {
     const pane = this.#panes[index] as Pane;
     pane.view.update(trs);
+    const listed = this.#structure;
+    if (listed && pane.key === paneKey(index, listed.uri) && trs.some((tr) => tr.selection)) {
+      const { doc, selection } = pane.view.state;
+      this.#results.mark(enclosing(listed.entries, positionOf(doc, selection.main.head)));
+    }
     const uri = this.layout.groups[index]?.active;
     if (!uri || pane.key !== paneKey(index, uri)) return;
     for (const tr of trs) {
@@ -337,6 +569,8 @@ export class Workspace {
       if (!spec) continue;
       const wasDirty = this.#options.store.dirty(uri);
       this.#options.store.update(uri, tr.newDoc);
+      this.#history.map(uri, (offset) => tr.changes.mapPos(Math.min(offset, tr.changes.length)));
+      this.#options.lsp?.change(uri, () => tr.newDoc.toString());
       const shown = this.#panes.flatMap((other) => (other.key ? [other.key] : []));
       this.#states.apply(uri, spec, shown);
       for (const other of this.#panes) {
@@ -393,18 +627,25 @@ export class Workspace {
             extensions: [
               this.#compare.of([]),
               this.#git.of([]),
+              this.#navigationKeys(uri),
               this.#large(uri)
                 ? [
                     editorExtensions({ filename: "", dark: this.#dark }),
                     EditorState.readOnly.of(true),
                   ]
-                : editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+                : [
+                    editorExtensions({ filename: fileName(uri), dark: this.#dark }),
+                    this.#options.lsp ? lspExtensions(uri, this.#options.lsp) : [],
+                  ],
             ],
           }),
     );
     setDark(pane.view, this.#dark);
+    setPrefs(pane.view, this.#prefs);
     this.#comparing.delete(uri);
     pane.view.dispatch({ effects: this.#compare.reconfigure([]) });
+    if (!this.#large(uri)) this.#options.lsp?.open(uri, doc.text.toString());
+    if (this.#problems.has(uri)) showProblems(pane.view, this.#problems.get(uri));
     void this.#mark(uri);
     if (position) {
       pane.view.requestMeasure({

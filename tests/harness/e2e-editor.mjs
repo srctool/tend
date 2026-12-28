@@ -85,6 +85,16 @@ try {
   await until(async () => (await page.locator(".status").innerText()).includes("changed on disk"));
   assert.equal(await content(a), "theirs\n");
 
+  // FR settings: a change reaches the open editors without reopening them.
+  await harness.notify("settings.changed", { key: "font.size", value: 20 });
+  await until(
+    async () =>
+      (await page
+        .locator(".cm-editor")
+        .first()
+        .evaluate((e) => getComputedStyle(e).fontSize)) === "20px",
+  );
+
   // FR-2: a theme change repaints in place; the cursor and the scroll stay.
   const c = join(project, "c.ts");
   await writeFile(c, Array.from({ length: 500 }, (_, i) => `const v${i} = ${i};`).join("\n"));

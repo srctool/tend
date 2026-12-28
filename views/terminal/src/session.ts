@@ -115,11 +115,15 @@ export function connectTerminals(client: TerminalClient, schedule: Schedule = ne
       cwd: string,
       onExit?: (code?: number) => void,
       onData?: (data: string) => void,
+      shell?: string,
     ): Promise<Session> {
       opening++;
       let id: string;
       try {
-        ({ terminalId: id } = (await client.request("terminal.open", { cwd })) as {
+        ({ terminalId: id } = (await client.request("terminal.open", {
+          cwd,
+          ...(shell ? { shell } : {}),
+        })) as {
           terminalId: string;
         });
       } finally {

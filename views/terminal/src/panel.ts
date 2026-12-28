@@ -3,14 +3,26 @@
 
 // T2: the terminal panel. One xterm.js per tab; only the active one is on screen.
 
-import { en, type RunEvents, type RunOptions, type RunProcess } from "@srctool/tend-shared";
+import type { AgentCommandPayload } from "@srctool/sprout";
+import {
+  DEFAULTS,
+  en,
+  type Prefs,
+  type RunEvents,
+  type RunOptions,
+  type RunProcess,
+} from "@srctool/tend-shared";
 import { FitAddon } from "@xterm/addon-fit";
 import { type ITheme, Terminal } from "@xterm/xterm";
 
 import { agentBar } from "./agent-bar.js";
+import { startFailure } from "./failure.js";
+import { chatOf, type Mirrored, mirrorText } from "./mirror.js";
 import type { connectTerminals, Session } from "./session.js";
+import { keepEnd, type SharedState } from "./shared.js";
 import {
   activateTab,
+  addBackgroundTab,
   addTab,
   exitTab,
   noTabs,
@@ -28,6 +40,16 @@ interface Screen {
   /** Set for an agent's run, to tell it when the tab goes. */
   run?: RunEvents;
   stop?: () => Promise<void>;
+  /** The end of its output, for the companion. */
+  log: string;
+  /** The agent of an agent's tab. */
+  by?: string;
+  /** Set for a read-only mirror of a chat's own commands (FR-11). */
+  mirror?: { key: string; shown?: Mirrored };
+}
+
+function font({ fontSize, fontFamily }: Prefs) {
+  return { fontSize, fontFamily: fontFamily ? `${fontFamily}, monospace` : "monospace" };
 }
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -41,8 +63,11 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 export class Panel {
+  /** Called when the tabs or what a mirror shows change. */
+  changed: () => void = () => {};
   #state: Tabs = noTabs();
   #theme: ITheme;
+  #prefs: Prefs = DEFAULTS;
   #renaming: number | undefined;
   readonly #screens = new Map<number, Screen>();
   readonly #hub: ReturnType<typeof connectTerminals>;
@@ -94,20 +119,60 @@ export class Panel {
     this.#render();
   }
 
+  /** The font changes at once; the shell is for terminals opened from now on. */
+  setPrefs(prefs: Prefs): void {
+    this.#prefs = prefs;
+    for (const { term } of this.#screens.values()) Object.assign(term.options, font(prefs));
+    this.#fit();
+  }
+
+  /** What an agent ran itself goes to its chat's own tab, which takes no typing. */
+  mirror(event: AgentCommandPayload): void {
+    const { key, name } = chatOf(event);
+    let found = [...this.#screens.values()].find((screen) => screen.mirror?.key === key);
+    if (!found) {
+      this.#state = addBackgroundTab(this.#state, event.cwd ?? this.#roots[0] ?? "", name);
+      const host = element("div", "screen", this.#body);
+      const term = new Terminal({
+        ...font(this.#prefs),
+        convertEol: true,
+        disableStdin: true,
+        scrollback: 10_000,
+        theme: this.#theme,
+        screenReaderMode: true,
+      });
+      const fit = new FitAddon();
+      term.loadAddon(fit);
+      found = { term, fit, host, log: "", by: event.agent, mirror: { key } };
+      this.#screens.set(this.#state.next - 1, found);
+      this.#render();
+      term.open(host);
+      this.#fit();
+    }
+    const { mirror } = found;
+    if (!mirror) return;
+    const { text, shown } = mirrorText(mirror.shown, event);
+    mirror.shown = shown;
+    found.term.write(text);
+    found.log = keepEnd(found.log, text);
+    this.changed();
+  }
+
   async add(): Promise<{ term: Terminal; session: Session } | undefined> {
     const root = this.#folder.value || this.#roots[0];
     if (!root) return;
+    this.#status.textContent = "";
     try {
       return await this.#start(root);
-    } catch {
-      this.#status.textContent = en.terminal.failed;
+    } catch (error) {
+      this.#status.textContent = startFailure(error);
       return undefined;
     }
   }
 
   /** An agent's run: an ordinary tab (TD-2) with `line` typed into it. */
   async run(line: string, opts: RunOptions, events: RunEvents): Promise<RunProcess> {
-    const started = await this.#start(opts.cwd, opts.name, events);
+    const started = await this.#start(opts.cwd, opts.name, events, opts.by);
     if (!started) throw new Error("the terminal was closed while it was starting");
     const { session } = started;
     await session.write(line);
@@ -134,6 +199,7 @@ export class Panel {
     root: string,
     name?: string,
     run?: RunEvents,
+    by?: string,
   ): Promise<{ id: number; term: Terminal; session: Session } | undefined> {
     this.#status.textContent = "";
     this.#state = addTab(this.#state, root);
@@ -141,14 +207,21 @@ export class Panel {
     if (name) this.#state = renameTab(this.#state, id, name);
     const host = element("div", "screen", this.#body);
     const term = new Terminal({
-      fontSize: 13,
+      ...font(this.#prefs),
       scrollback: 10_000,
       theme: this.#theme,
       screenReaderMode: true,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
-    const screen: Screen = { term, fit, host, ...(run ? { run } : {}) };
+    const screen: Screen = {
+      term,
+      fit,
+      host,
+      log: "",
+      ...(run ? { run } : {}),
+      ...(by ? { by } : {}),
+    };
     this.#screens.set(id, screen);
     this.#render();
     term.open(host);
@@ -163,7 +236,12 @@ export class Panel {
           this.#render();
           run?.exit(code);
         },
-        run?.data,
+        (data) => {
+          screen.log = keepEnd(screen.log, data);
+          run?.data(data);
+        },
+        // An agent's command line is written for a POSIX shell, so its run keeps the user's.
+        run ? undefined : this.#prefs.shell,
       );
     } catch (error) {
       this.kill(id);
@@ -175,6 +253,7 @@ export class Panel {
       return undefined;
     }
     screen.session = session;
+    this.changed();
     term.onResize(({ cols, rows }) => session.resize(cols, rows));
     this.#focus();
     return { id, term, session };
@@ -190,6 +269,20 @@ export class Panel {
     this.#state = removeTab(this.#state, id);
     this.#render();
     this.#focus();
+  }
+
+  snapshot(): SharedState {
+    const { active, tabs } = this.#state;
+    return {
+      ...(active === undefined ? {} : { active }),
+      terminals: tabs.flatMap(({ id, name }) => {
+        const screen = this.#screens.get(id);
+        if (!screen) return [];
+        const terminalId = screen.session?.id;
+        const { cols, rows } = screen.term;
+        return [{ id, name, cols, rows, log: screen.log, ...(terminalId ? { terminalId } : {}) }];
+      }),
+    };
   }
 
   setTheme(theme: ITheme): void {
@@ -245,12 +338,16 @@ export class Panel {
     const tab = this.#state.tabs.find((each) => each.id === this.#state.active);
     const screen = this.#screens.get(tab?.id ?? 0);
     const running = !tab?.exit;
-    const key = screen?.run ? `${tab?.id} ${running}` : "";
+    const agent = screen?.run || screen?.mirror;
+    const key = agent ? `${tab?.id} ${running}` : "";
     if (key === this.#agentKey) return;
     this.#agentKey = key;
     this.#agent.replaceChildren();
-    if (screen?.run) {
-      this.#agent.append(agentBar(running, () => void screen.stop?.()));
+    if (screen?.mirror) {
+      this.#agent.append(agentBar(en.terminal.mirrored(screen.by ?? "")));
+    } else if (screen?.run) {
+      const stop = running ? () => void screen.stop?.() : undefined;
+      this.#agent.append(agentBar(en.terminal.byAgent(screen.by), stop));
     }
   }
 
@@ -286,6 +383,7 @@ export class Panel {
       close.ariaLabel = en.terminal.kill(tab.name);
       close.addEventListener("click", () => this.kill(tab.id));
     }
+    this.changed();
     this.#renderAgent();
     for (const [id, screen] of this.#screens) screen.host.hidden = id !== this.#state.active;
     this.#empty.hidden = this.#state.tabs.length > 0;

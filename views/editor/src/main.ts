@@ -3,10 +3,18 @@
 
 import type { EditorView } from "@codemirror/view";
 import { connectView, type Transport, windowTransport } from "@srctool/sprout";
-import { applyTheme, en, isDark } from "@srctool/tend-shared";
+import {
+  applyTheme,
+  en,
+  isDark,
+  readPrefs,
+  type SettingsClient,
+  withSetting,
+} from "@srctool/tend-shared";
 
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
+import { BUILD_INFO, DIAGNOSTICS, Lsp } from "./lsp/client.js";
 import { type CommandClient, connectMenu } from "./menu.js";
 import { createFile, newFileUri } from "./new-file.js";
 import { handleOpen } from "./opener.js";
@@ -26,12 +34,37 @@ const pill = worktreePill(
   croft as unknown as ScmClient,
   (message) => workspace?.report(message),
 );
-const ready = croft.ready.then(({ theme }) => {
+// The server of a file is the one for the project root it is in.
+const lsp = new Lsp(
+  (method, params) => croft.request("sidecar.call", { method, params: params as never }),
+  async (uri) => {
+    const { project } = await croft.request("projects.active");
+    if (!project) return;
+    const { roots } = await croft.request("projects.roots", { projectId: project.id });
+    return roots.find((root) => uri.startsWith(`${root.replace(/\/+$/, "")}/`));
+  },
+  (message) => workspace?.report(message),
+);
+croft.onNotification("events.event", (params) => {
+  const { topic, payload } = params as { topic: string; payload: unknown };
+  if (topic === BUILD_INFO) workspace?.report((payload as { message: string }).message);
+  if (topic !== DIAGNOSTICS) return;
+  const { path, items } = payload as { path: string; items: unknown };
+  workspace?.diagnostics(path, items);
+});
+for (const topic of [DIAGNOSTICS, BUILD_INFO]) {
+  croft.request("events.subscribe", { topic }).catch(() => {});
+}
+let prefs = readPrefs(croft as unknown as SettingsClient);
+const ready = croft.ready.then(async ({ theme }) => {
   applyTheme(document.documentElement, theme);
+  const first = await prefs;
   workspace = new Workspace({
     root,
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
+    lsp,
+    read: async (uri) => (await croft.request("fs.read", { uri, encoding: "utf8" })).content,
     client: croft as unknown as WatchClient,
     hunks: scmHunks(croft as unknown as ScmClient),
     openWith: (uri) => void croft.request("openers.open", { uri, target: "ask" }),
@@ -45,6 +78,7 @@ const ready = croft.ready.then(({ theme }) => {
       return confirmed;
     },
   });
+  workspace.setPrefs(first);
   void pill.refresh();
   return workspace;
 });
@@ -77,6 +111,15 @@ connectMenu(croft as unknown as CommandClient, () => {
       split: () => editor.splitEditor(),
       goToLine: () => editor.edit("goToLine"),
       commentLine: () => editor.edit("commentLine"),
+      goToDeclaration: () => editor.navigate("goToDeclaration"),
+      goToImplementation: () => editor.navigate("goToImplementation"),
+      findUsages: () => editor.navigate("findUsages"),
+      fileStructure: () => editor.navigate("fileStructure"),
+      typeHierarchy: () => editor.navigate("typeHierarchy"),
+      callHierarchy: () => editor.navigate("callHierarchy"),
+      buildInfo: () => editor.buildInfo(),
+      back: () => editor.navigate("back"),
+      forward: () => editor.navigate("forward"),
     }
   );
 });
@@ -87,6 +130,14 @@ croft.onNotification("fs.changed", (params) => {
 });
 croft.onNotification("fs.rescan", () => void workspace?.changedOnDisk());
 croft.onNotification("lifecycle.shown", () => void pill.refresh());
+croft.onNotification("settings.changed", (params) => {
+  const { key, value } = params as { key: string; value: unknown };
+  prefs = prefs.then((current) => {
+    const next = withSetting(current, key, value);
+    workspace?.setPrefs(next);
+    return next;
+  });
+});
 croft.onNotification("theme.changed", (params) => {
   const { tokens } = params as { tokens: Record<string, string> };
   applyTheme(document.documentElement, tokens);

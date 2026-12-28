@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { history, undo } from "@codemirror/commands";
 import { EditorSelection, EditorState, type StateCommand } from "@codemirror/state";
-import { KEYMAP } from "@srctool/tend-shared";
+import { KEYMAP, NAVIGATION } from "@srctool/tend-shared";
 
 import { languageFor } from "../language.js";
 import { commands, viewCommands } from "./keymap.js";
@@ -122,7 +122,7 @@ test("FR-24 every row has one key per platform", () => {
   assert.deepEqual(
     Object.keys({ ...commands, ...viewCommands }).sort(),
     KEYMAP.map((b) => b.id)
-      .filter((id) => id !== "saveAll")
+      .filter((id) => id !== "saveAll" && !(NAVIGATION as readonly string[]).includes(id))
       .sort(),
   );
 });

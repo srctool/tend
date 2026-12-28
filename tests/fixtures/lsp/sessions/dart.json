@@ -1,0 +1,378 @@
+{
+  "server": "Dart SDK version: 3.13.1",
+  "messages": [
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "processId": null,
+          "rootUri": "file:///project",
+          "workspaceFolders": [
+            {
+              "uri": "file:///project",
+              "name": "dart"
+            }
+          ],
+          "capabilities": {}
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "callHierarchyProvider": true,
+            "codeActionProvider": true,
+            "codeLensProvider": {},
+            "colorProvider": {
+              "documentSelector": [
+                {
+                  "language": "dart",
+                  "scheme": "file"
+                }
+              ]
+            },
+            "completionProvider": {
+              "completionItem": {
+                "labelDetailsSupport": true
+              },
+              "resolveProvider": true,
+              "triggerCharacters": [".", "=", "(", "$", "\"", "'", "{", "/", ":"]
+            },
+            "definitionProvider": true,
+            "documentFormattingProvider": true,
+            "documentHighlightProvider": true,
+            "documentLinkProvider": {
+              "resolveProvider": false
+            },
+            "documentOnTypeFormattingProvider": {
+              "firstTriggerCharacter": "}",
+              "moreTriggerCharacter": [";"]
+            },
+            "documentRangeFormattingProvider": true,
+            "documentSymbolProvider": true,
+            "executeCommandProvider": {
+              "commands": [
+                "dart.edit.codeAction.apply",
+                "dart.edit.sortMembers",
+                "dart.edit.organizeImports",
+                "dart.edit.fixAll",
+                "dart.edit.fixAllInWorkspace.preview",
+                "dart.edit.fixAllInWorkspace",
+                "dart.edit.sendWorkspaceEdit",
+                "refactor.perform",
+                "refactor.validate",
+                "dart.logAction",
+                "dart.refactor.add_constructor_name",
+                "dart.refactor_add.import_prefix",
+                "dart.refactor.convert_all_formal_parameters_to_named",
+                "dart.refactor.convert_selected_formal_parameters_to_named",
+                "dart.refactor.move_selected_formal_parameters_left",
+                "dart.refactor.move_top_level_to_file",
+                "dart.refactor.remove_constructor_name",
+                "dart.refactor.remove_import_prefix"
+              ],
+              "workDoneProgress": true
+            },
+            "experimental": {
+              "updateDiagnosticInformation": {},
+              "interactiveResolveProvider": {
+                "kinds": ["command"]
+              },
+              "textDocument": {
+                "super": {},
+                "augmented": {},
+                "augmentation": {}
+              }
+            },
+            "foldingRangeProvider": true,
+            "hoverProvider": true,
+            "implementationProvider": true,
+            "inlayHintProvider": {
+              "resolveProvider": false
+            },
+            "inlineValueProvider": true,
+            "referencesProvider": true,
+            "renameProvider": true,
+            "selectionRangeProvider": true,
+            "semanticTokensProvider": {
+              "full": {
+                "delta": false
+              },
+              "legend": {
+                "tokenModifiers": [
+                  "documentation",
+                  "constructor",
+                  "declaration",
+                  "importPrefix",
+                  "instance",
+                  "static",
+                  "escape",
+                  "annotation",
+                  "control",
+                  "label",
+                  "interpolation",
+                  "source",
+                  "void",
+                  "wildcard"
+                ],
+                "tokenTypes": [
+                  "annotation",
+                  "class",
+                  "comment",
+                  "method",
+                  "variable",
+                  "parameter",
+                  "enum",
+                  "enumMember",
+                  "type",
+                  "source",
+                  "property",
+                  "keyword",
+                  "label",
+                  "namespace",
+                  "boolean",
+                  "number",
+                  "string",
+                  "function",
+                  "typeParameter"
+                ]
+              },
+              "range": true
+            },
+            "signatureHelpProvider": {
+              "retriggerCharacters": [","],
+              "triggerCharacters": ["("]
+            },
+            "textDocumentSync": {
+              "change": 2,
+              "openClose": true,
+              "willSave": false,
+              "willSaveWaitUntil": false
+            },
+            "typeDefinitionProvider": true,
+            "typeHierarchyProvider": true,
+            "workspace": {
+              "fileOperations": {
+                "willRename": {
+                  "filters": [
+                    {
+                      "pattern": {
+                        "glob": "**/*.dart",
+                        "matches": "file"
+                      },
+                      "scheme": "file"
+                    },
+                    {
+                      "pattern": {
+                        "glob": "**/",
+                        "matches": "folder"
+                      },
+                      "scheme": "file"
+                    }
+                  ]
+                }
+              },
+              "workspaceFolders": {
+                "changeNotifications": true,
+                "supported": true
+              }
+            },
+            "workspaceSymbolProvider": true
+          },
+          "serverInfo": {
+            "name": "Dart SDK LSP Analysis Server",
+            "version": "3.13.1"
+          }
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "initialized",
+        "params": {}
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": {
+          "textDocument": {
+            "uri": "file:///project/lib/greet.dart",
+            "languageId": "dart",
+            "version": 1,
+            "text": "// SPDX-License-Identifier: MPL-2.0\n// Copyright (C) 2026 Tend contributors\n\nabstract class Greeter {\n  String greet();\n}\n\nclass Polite implements Greeter {\n  @override\n  String greet() => 'good day';\n}\n\nString run(Greeter greeter) => greeter.greet();\n\nvoid main() {\n  run(Polite());\n}\n"
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "$/analyzerStatus",
+        "params": {
+          "isAnalyzing": true
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "$/analyzerStatus",
+        "params": {
+          "isAnalyzing": false
+        }
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "textDocument/definition",
+        "params": {
+          "textDocument": {
+            "uri": "file:///project/lib/greet.dart"
+          },
+          "position": {
+            "line": 15,
+            "character": 2
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "id": 2,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "range": {
+              "end": {
+                "character": 10,
+                "line": 12
+              },
+              "start": {
+                "character": 7,
+                "line": 12
+              }
+            },
+            "uri": "file:///project/lib/greet.dart"
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "textDocument/references",
+        "params": {
+          "textDocument": {
+            "uri": "file:///project/lib/greet.dart"
+          },
+          "position": {
+            "line": 4,
+            "character": 9
+          },
+          "context": {
+            "includeDeclaration": true
+          }
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "$/analyzerStatus",
+        "params": {
+          "isAnalyzing": true
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "$/analyzerStatus",
+        "params": {
+          "isAnalyzing": false
+        }
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "id": 3,
+        "jsonrpc": "2.0",
+        "result": [
+          {
+            "range": {
+              "end": {
+                "character": 44,
+                "line": 12
+              },
+              "start": {
+                "character": 39,
+                "line": 12
+              }
+            },
+            "uri": "file:///project/lib/greet.dart"
+          },
+          {
+            "range": {
+              "end": {
+                "character": 14,
+                "line": 4
+              },
+              "start": {
+                "character": 9,
+                "line": 4
+              }
+            },
+            "uri": "file:///project/lib/greet.dart"
+          }
+        ]
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "shutdown",
+        "params": null
+      }
+    },
+    {
+      "from": "server",
+      "message": {
+        "id": 4,
+        "jsonrpc": "2.0",
+        "result": null
+      }
+    },
+    {
+      "from": "client",
+      "message": {
+        "jsonrpc": "2.0",
+        "method": "exit"
+      }
+    }
+  ]
+}

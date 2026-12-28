@@ -3,13 +3,30 @@
 
 // The terminal panel: tabs over the host's PTY (FR-7, FR-8).
 
-import { connectView, type Transport, windowTransport } from "@srctool/sprout";
-import { applyTheme, en, FALLBACK, isDark, Runs } from "@srctool/tend-shared";
+import {
+  type AgentCommandPayload,
+  connectView,
+  type McpCaller,
+  type Transport,
+  windowTransport,
+} from "@srctool/sprout";
+import {
+  applyTheme,
+  en,
+  FALLBACK,
+  isDark,
+  Runs,
+  readPrefs,
+  type SettingsClient,
+  withSetting,
+} from "@srctool/tend-shared";
 
 import "@xterm/xterm/css/xterm.css";
 
+import { AGENT_COMMANDS } from "./mirror.js";
 import { Panel } from "./panel.js";
 import { connectTerminals } from "./session.js";
+import { HELLO, STATE } from "./shared.js";
 import { commandLine, runTools } from "./tools.js";
 
 // The dev harness sets `tendTransport`; inside Croft the view talks to its parent window.
@@ -32,10 +49,41 @@ const whenReady = new Promise<Panel>((resolve) => {
   ready = resolve;
 });
 
+/** FR-12: the companion asks for the tabs; from then on it is told when they change. */
+function shareWithCompanion(panel: Panel): void {
+  let watched = false;
+  let due: ReturnType<typeof setTimeout> | undefined;
+  const publish = () => {
+    due = undefined;
+    const payload = panel.snapshot() as never;
+    croft.request("events.publish", { topic: STATE, payload }).catch(() => {});
+  };
+  panel.changed = () => {
+    if (watched && due === undefined) due = setTimeout(publish, 50);
+  };
+  croft.onNotification("events.event", (params) => {
+    const { topic, payload } = params as { topic: string; payload: unknown };
+    if (topic === AGENT_COMMANDS) panel.mirror(payload as AgentCommandPayload);
+    if (topic === HELLO) {
+      watched = true;
+      panel.changed();
+    }
+  });
+  croft.request("events.subscribe", { topic: AGENT_COMMANDS }).catch(() => {});
+  croft.request("events.subscribe", { topic: HELLO }).catch(() => {});
+}
+
 const callTool = runTools({
-  runs: new Runs(async (command, opts, events) =>
-    (await whenReady).run(commandLine(command, opts.env), opts, events),
-  ),
+  runs: new Runs(async (command, opts, events) => {
+    const run = (await whenReady).run(commandLine(command, opts.env), opts, events);
+    croft.request("companions.show", { viewId: "terminals" }).catch(() => {});
+    return run;
+  }),
+  problems: (path) =>
+    croft.request("sidecar.call", {
+      method: "tend.lsp.problems",
+      params: path === undefined ? {} : { path },
+    }),
   roots: async () => {
     const { project } = await croft.request("projects.active");
     if (!project) return [];
@@ -43,8 +91,8 @@ const callTool = runTools({
   },
 });
 croft.handle("mcp.call", async (params) => {
-  const { tool, input } = params as { tool: string; input: unknown };
-  return { output: (await callTool(tool, input)) as never };
+  const { tool, input, caller } = params as { tool: string; input: unknown; caller?: McpCaller };
+  return { output: (await callTool(tool, input, caller)) as never };
 });
 
 const NEW_TERMINAL = "srctool.tend.terminal.new";
@@ -79,7 +127,16 @@ async function start(): Promise<void> {
   if (roots.length === 0) return void parent.append(en.terminal.noFolder);
 
   panel = new Panel(parent, terminals, roots, colors(current));
+  let prefs = await readPrefs(croft as unknown as SettingsClient);
+  panel.setPrefs(prefs);
+  croft.onNotification("settings.changed", (params) => {
+    const { key, value } = params as { key: string; value: unknown };
+    prefs = withSetting(prefs, key, value);
+    panel?.setPrefs(prefs);
+  });
   ready(panel);
+  // Farmhand publishes what an agent ran itself; without Farmhand nothing ever arrives.
+  shareWithCompanion(panel);
   host.tendSpike = await panel.add();
 }
 

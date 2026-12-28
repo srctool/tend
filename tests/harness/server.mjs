@@ -5,6 +5,7 @@
 // which Croft's fake host does not have. It runs a shell for whoever holds the token, so
 // it listens on this machine only and checks the page's origin.
 
+import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, realpathSync, watch } from "node:fs";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
@@ -42,7 +43,43 @@ const client = (token) => `<script>
   };
 </script>`;
 
-export async function startHarness({ view, project, shell = process.env.SHELL ?? "/bin/sh" }) {
+/** The sprout's sidecar as a child process, framed like LSP, with the host methods it asks for. */
+function startSidecar([command, ...args], publish) {
+  const child = spawn(command, args, { stdio: ["pipe", "pipe", "inherit"] });
+  let held = Buffer.alloc(0);
+  const peer = new RpcPeer({
+    send: (message) => {
+      const body = Buffer.from(JSON.stringify(message));
+      child.stdin.write(`Content-Length: ${body.length}\r\n\r\n`);
+      child.stdin.write(body);
+    },
+    onMessage: (listener) =>
+      child.stdout.on("data", (chunk) => {
+        held = Buffer.concat([held, chunk]);
+        for (let end = held.indexOf("\r\n\r\n"); end >= 0; end = held.indexOf("\r\n\r\n")) {
+          const length = Number(/Content-Length: (\d+)/i.exec(held.subarray(0, end))[1]);
+          if (held.length < end + 4 + length) return;
+          listener(JSON.parse(held.subarray(end + 4, end + 4 + length)));
+          held = held.subarray(end + 4 + length);
+        }
+      }),
+    onClose: (listener) => child.on("close", listener),
+    close: () => child.kill(),
+  });
+  peer.handle("fs.localPath", ({ uri }) => ({ path: fileURLToPath(uri) }));
+  peer.handle("events.publish", ({ topic, payload }) => {
+    publish("events.event", { topic, payload });
+    return null;
+  });
+  return { peer, close: () => child.kill() };
+}
+
+export async function startHarness({
+  view,
+  project,
+  shell = process.env.SHELL ?? "/bin/sh",
+  sidecar: command,
+}) {
   const root = realpathSync(project);
   const token = randomBytes(24).toString("hex");
   const { server, url } = await serve(view, { inject: client(token) });
@@ -55,9 +92,18 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
   });
 
   let latest;
+  const opened = [];
+  // One sprout, several views: what the host tells the sprout reaches all of them.
+  const peers = new Set();
+  const terminals = new Map();
+  const shown = [];
+  let next = 1;
+  const broadcast = (method, params) => {
+    for (const each of peers) each.notify(method, params);
+  };
+  const sidecar = command && startSidecar(command, broadcast);
   sockets.on("connection", (socket) => {
-    const terminals = new Map();
-    let next = 1;
+    const mine = new Set();
     const peer = new RpcPeer({
       send: (message) => socket.readyState === 1 && socket.send(JSON.stringify(message)),
       onMessage: (listener) => socket.on("message", (data) => listener(JSON.parse(data))),
@@ -90,9 +136,29 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       entries: (await readdir(inside(uri), { withFileTypes: true })).map((each) => ({
         name: each.name,
         kind: each.isDirectory() ? "dir" : "file",
-        uri: `${uri}/${encodeURIComponent(each.name)}`,
+        uri: `${uri.replace(/\/$/, "")}/${encodeURIComponent(each.name)}`,
       })),
     }));
+    peer.handle("projects.setSelection", () => null);
+    peer.handle("openers.open", async ({ uri }) => {
+      opened.push(uri);
+      return { opened: true };
+    });
+    peer.handle("settings.get", () => ({ value: null }));
+    peers.add(peer);
+    socket.on("close", () => peers.delete(peer));
+    peer.handle("events.subscribe", () => null);
+    if (sidecar) {
+      peer.handle("sidecar.call", ({ method, params }) => sidecar.peer.request(method, params));
+    }
+    peer.handle("events.publish", ({ topic, payload }) => {
+      broadcast("events.event", { topic, payload });
+      return null;
+    });
+    peer.handle("companions.show", ({ viewId }) => {
+      shown.push(viewId);
+      return null;
+    });
     peer.handle("ui.quickPick", () => ({ ids: null }));
     peer.handle("fs.read", async ({ uri, encoding = "utf8" }) => ({
       content: await readFile(inside(uri), encoding),
@@ -103,16 +169,16 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
       return null;
     });
     const watchers = new Map();
-    peer.handle("fs.watch", ({ uri }) => {
+    peer.handle("fs.watch", ({ uri, recursive = false }) => {
       const folder = inside(uri);
       const watchId = `w${next++}`;
-      const watcher = watch(folder, (_event, name) => {
+      const watcher = watch(folder, { recursive }, (_event, name) => {
         if (!name) return;
         peer.notify("fs.changed", {
           watchId,
           root: pathToFileURL(root).href,
           kind: "modified",
-          paths: [`${uri}/${encodeURIComponent(name)}`],
+          paths: [`${uri.replace(/\/$/, "")}/${name.split(sep).map(encodeURIComponent).join("/")}`],
         });
       });
       watchers.set(watchId, watcher);
@@ -154,10 +220,11 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
         env: { LANG: "en_US.UTF-8", ...env },
       });
       terminals.set(terminalId, terminal);
-      terminal.onData((data) => peer.notify("terminal.data", { terminalId, data }));
+      mine.add(terminal);
+      terminal.onData((data) => broadcast("terminal.data", { terminalId, data }));
       terminal.onExit(({ exitCode }) => {
         terminals.delete(terminalId);
-        peer.notify("terminal.exit", { terminalId, code: exitCode });
+        broadcast("terminal.exit", { terminalId, code: exitCode });
       });
       return { terminalId };
     });
@@ -168,7 +235,7 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
     });
     peer.handle("terminal.close", ({ terminalId }) => find(terminalId).kill() ?? null);
     socket.on("close", () => {
-      for (const terminal of terminals.values()) terminal.kill();
+      for (const terminal of mine) terminal.kill();
     });
     latest = peer;
     void peer.request("initialize", { theme: {} }).catch(() => {});
@@ -176,10 +243,15 @@ export async function startHarness({ view, project, shell = process.env.SHELL ??
 
   return {
     url,
+    // The files the view asked the host to open.
+    opened,
+    // The companions the view asked the host to show.
+    shown,
     // What the host asks of the view, such as `lifecycle.saveState`.
     request: (method, params) => latest.request(method, params),
     notify: (method, params) => latest.notify(method, params),
     close: () => {
+      sidecar?.close();
       for (const socket of sockets.clients) socket.terminate();
       server.close();
     },
