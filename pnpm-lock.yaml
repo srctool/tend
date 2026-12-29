@@ -12,8 +12,8 @@ importers:
         specifier: ^2.6.11
         version: 2.6.11
       '@srctool/sprout':
-        specifier: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
-        version: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
+        specifier: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
+        version: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
       node-pty:
         specifier: ^1.1.0
         version: 1.1.0
@@ -101,8 +101,8 @@ importers:
         specifier: ^1.2.5
         version: 1.2.5
       '@srctool/sprout':
-        specifier: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
-        version: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
+        specifier: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
+        version: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
       '@srctool/tend-shared':
         specifier: workspace:*
         version: link:../shared
@@ -117,8 +117,8 @@ importers:
   views/files:
     dependencies:
       '@srctool/sprout':
-        specifier: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
-        version: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
+        specifier: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
+        version: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
       '@srctool/tend-shared':
         specifier: workspace:*
         version: link:../shared
@@ -139,8 +139,8 @@ importers:
   views/terminal:
     dependencies:
       '@srctool/sprout':
-        specifier: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
-        version: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz
+        specifier: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
+        version: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz
       '@srctool/tend-shared':
         specifier: workspace:*
         version: link:../shared
@@ -443,9 +443,9 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@srctool/sprout@https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz':
-    resolution: {tarball: https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz}
-    version: 0.9.0
+  '@srctool/sprout@https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz':
+    resolution: {tarball: https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz}
+    version: 0.10.0
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
@@ -1135,7 +1135,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@srctool/sprout@https://github.com/srctool/croft/releases/download/v0.9.0/srctool-sprout-0.9.0.tgz': {}
+  '@srctool/sprout@https://github.com/srctool/croft/releases/download/v0.10.0/srctool-sprout-0.10.0.tgz': {}
 
   '@types/node@26.6.12':
     dependencies:

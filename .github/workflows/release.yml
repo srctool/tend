@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The Croft CLI that validates the packed folder; moves with the `api` in sprout.toml.
-  CROFT_TAG: v0.9.0
+  CROFT_TAG: v0.10.0
 
 jobs:
   sidecar:
@@ -138,7 +138,7 @@ jobs:
             echo
             echo "**Each file is for macOS, Windows and Linux.** Agent runs (\`tend_run\`) do not work on Windows yet."
             echo
-            echo "**Language features** need Tend, the language extension (\`tend-flutter\`, \`tend-swift\`) and a Croft newer than 0.9.0, one with \`providers.extensions\`."
+            echo "**Language features** need Tend, the language extension (\`tend-flutter\`, \`tend-swift\`) and Croft 0.10.0 or newer."
             echo
             echo "**This file is unsigned.** Croft installs an unsigned sprout after a warning and asks you to confirm it. Check the download against \`SHA256SUMS\`."
           } >> notes.md
