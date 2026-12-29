@@ -145,3 +145,4 @@
 - Ruling: not 1.0 yet — Kotlin and Ask Farmhand are missing and nothing has run in real Croft — cost if wrong: retag as 1.0.0 after the checks.
 - Ruling: `api = ">=0.9, <0.11"` — Croft's next release, which has `providers.extensions`, will likely be 0.10, and `^0.9` would refuse it — cost if wrong: a breaking 0.10 shows at runtime; narrow the range.
 - Ruling: the sign-off check skips four more squash merges (#57, #59, #60, #61) — each pull request's commits were signed off, the squash put the line mid-paragraph, and history is not rewritten — cost if wrong: drop them and rebase with Wiki's yes.
+- 2026-12-29: Tend moved to Croft 0.10.0 (SDK tarball and release tooling); packages validate with its `sprout`. Not run in Croft itself: headless tests wait on srctool/croft#356. `[field] modes` not declared, so Tend is not offered in a general field.
