@@ -39,10 +39,11 @@ id = "lsp"
 memory = { sidecar = "200MB" }
 permissions = { fs = { direct = ["project"] }, process = ["dart", "sourcekit-lsp", "xcodebuild"] }
 
-# Used when installed: `scm` for the gutter (Graft), `devices` for run targets later.
+# Used when installed: `scm` for the gutter (Graft), Farmhand for "Ask Farmhand about this"
+# (FR-25), `devices` for run targets later.
 [interfaces]
 provides = ["srctool.tend/language@1"]
-recommends = ["scm", "devices"]
+recommends = ["scm", "devices", "srctool.farmhand/ask@1"]
 
 [[contributes.views]]
 id = "editor"
@@ -230,6 +231,19 @@ part = "lsp"
 menu = "sprout"
 command = "srctool.tend.lsp.buildInfo"
 group = "build"
+order = 1
+
+# FR-25. A menu item can't be hidden while Farmhand is missing, so choosing it then says so.
+[[contributes.commands]]
+id = "srctool.tend.farmhand.ask"
+part = "editor"
+title = "Ask Farmhand about this"
+
+[[contributes.menus]]
+part = "editor"
+menu = "sprout"
+command = "srctool.tend.farmhand.ask"
+group = "farmhand"
 order = 1
 
 # Settings › Tend. The defaults are those of views/shared/src/prefs.ts.

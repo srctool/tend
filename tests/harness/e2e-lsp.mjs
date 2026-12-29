@@ -108,6 +108,13 @@ try {
   await until(async () => (await page.locator(".results-head").innerText()).includes("main"));
   assert.equal(await page.locator(".results li").count(), 2);
 
+  // FR-25: with nothing selected, the server's declaration around the click is what is sent.
+  await page.locator(".cm-line", { hasText: "count;" }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Ask Farmhand about this" }).click();
+  await until(async () => harness.attached.length === 1);
+  const { symbol, startLine, endLine } = harness.attached[0];
+  assert.deepEqual({ symbol, startLine, endLine }, { symbol: "main", startLine: 1, endLine: 4 });
+
   assert.deepEqual(errors, []);
   console.log("lsp e2e: ok");
 } finally {

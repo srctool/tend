@@ -12,6 +12,7 @@ import {
   withSetting,
 } from "@srctool/tend-shared";
 
+import { askFarmhand, farmhandAvailable } from "./ask.js";
 import { DocumentStore, type FsClient } from "./documents.js";
 import { createEditor, type EditorOptions, setDark } from "./editor.js";
 import { BUILD_INFO, DIAGNOSTICS, Lsp } from "./lsp/client.js";
@@ -55,6 +56,23 @@ croft.onNotification("events.event", (params) => {
 for (const topic of [DIAGNOSTICS, BUILD_INFO]) {
   croft.request("events.subscribe", { topic }).catch(() => {});
 }
+// Known before a right click, which has to be answered at once.
+let farmhand = false;
+const findFarmhand = async () => {
+  farmhand = await farmhandAvailable(croft);
+};
+// Turned on or off elsewhere while this view was out of sight.
+window.addEventListener("focus", () => void findFarmhand());
+
+async function ask(): Promise<void> {
+  const editor = await ready;
+  const reference = await editor.reference();
+  if (!reference) return editor.report(en.farmhand.nothing);
+  const answer = await askFarmhand(croft, reference);
+  if (typeof answer === "object") return editor.report(en.farmhand.failed(answer.error));
+  editor.report(en.farmhand[answer]);
+}
+
 let prefs = readPrefs(croft as unknown as SettingsClient);
 const ready = croft.ready.then(async ({ theme }) => {
   applyTheme(document.documentElement, theme);
@@ -64,6 +82,7 @@ const ready = croft.ready.then(async ({ theme }) => {
     store: new DocumentStore(croft as unknown as FsClient),
     dark: isDark(theme),
     lsp,
+    farmhand: { available: () => farmhand, ask: () => void ask() },
     read: async (uri) => (await croft.request("fs.read", { uri, encoding: "utf8" })).content,
     client: croft as unknown as WatchClient,
     hunks: scmHunks(croft as unknown as ScmClient),
@@ -80,6 +99,7 @@ const ready = croft.ready.then(async ({ theme }) => {
   });
   workspace.setPrefs(first);
   void pill.refresh();
+  void findFarmhand();
   return workspace;
 });
 
@@ -118,6 +138,7 @@ connectMenu(croft as unknown as CommandClient, () => {
       typeHierarchy: () => editor.navigate("typeHierarchy"),
       callHierarchy: () => editor.navigate("callHierarchy"),
       buildInfo: () => editor.buildInfo(),
+      askFarmhand: () => void ask(),
       back: () => editor.navigate("back"),
       forward: () => editor.navigate("forward"),
     }

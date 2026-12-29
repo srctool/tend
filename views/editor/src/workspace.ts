@@ -19,7 +19,9 @@ import {
 
 import { commands, platform } from "./actions/keymap.js";
 import { goToLine } from "./actions/search.js";
+import { type Ask, referenceOf } from "./ask.js";
 import { conflictBar } from "./conflict-bar.js";
+import { contextMenu } from "./context-menu.js";
 import type { DocumentStore, Unsaved } from "./documents.js";
 import { editorExtensions, setDark, setPrefs } from "./editor.js";
 import { BinaryFile } from "./encoding.js";
@@ -70,6 +72,8 @@ export interface WorkspaceOptions {
   dark: boolean;
   /** Absent in tests that do not need languages. */
   lsp?: Lsp;
+  /** "Ask Farmhand about this" in the editor's right-click menu; absent where nobody can. */
+  farmhand?: { available(): boolean; ask(): void };
   /** A file's text, for showing a line of one that is not open. */
   read?(uri: string): Promise<string>;
 }
@@ -551,7 +555,43 @@ export class Workspace {
       const uri = this.layout.groups[index]?.active;
       if (uri) void this.#mark(uri);
     });
+    view.dom.addEventListener("contextmenu", (event) => this.#contextMenu(event, index, view));
     this.#panes.push({ element: pane, tabs, bar, view });
+  }
+
+  /** Ours only while there is something in it; Shift keeps the system's (cut, copy, paste). */
+  #contextMenu(event: MouseEvent, index: number, view: EditorView): void {
+    const { farmhand } = this.#options;
+    if (event.shiftKey || !farmhand?.available() || !this.#panes[index]?.key) return;
+    event.preventDefault();
+    this.layout = { ...this.layout, focused: index };
+    // As in an IDE, a click outside the selection asks about where it landed.
+    const at = view.posAtCoords({ x: event.clientX, y: event.clientY });
+    const { from, to } = view.state.selection.main;
+    if (at !== null && (from === to || at < from || at > to)) {
+      view.dispatch({ selection: { anchor: at } });
+    }
+    contextMenu({ x: event.clientX, y: event.clientY }, [
+      { label: en.farmhand.ask, run: () => farmhand.ask() },
+    ]);
+  }
+
+  /** What "Ask Farmhand about this" refers to, in the focused editor. */
+  async reference(): Promise<Ask | undefined> {
+    const from = this.#here();
+    if (!from) return;
+    const { uri, view } = from;
+    const { doc, selection } = view.state;
+    const languageId = languageOf(uri);
+    const symbols = languageId
+      ? await this.#options.lsp?.request(uri, "textDocument/documentSymbol")
+      : undefined;
+    return {
+      uri,
+      ...referenceOf(doc, selection.main, entriesOf(symbols)),
+      ...(languageId ? { languageId } : {}),
+      unsaved: this.#options.store.dirty(uri),
+    };
   }
 
   #dispatched(index: number, trs: readonly Transaction[]): void {

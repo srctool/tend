@@ -20,6 +20,7 @@ export interface MenuTarget {
   typeHierarchy(): void;
   callHierarchy(): void;
   buildInfo(): void;
+  askFarmhand(): void;
   back(): void;
   forward(): void;
 }
@@ -47,6 +48,7 @@ export const COMMANDS: Array<{ id: string; title: string; run: keyof MenuTarget 
   { id: "srctool.tend.navigate.types", title: en.navigation.types, run: "typeHierarchy" },
   { id: "srctool.tend.navigate.calls", title: en.navigation.calls, run: "callHierarchy" },
   { id: "srctool.tend.lsp.buildInfo", title: en.navigation.buildInfo, run: "buildInfo" },
+  { id: "srctool.tend.farmhand.ask", title: en.farmhand.ask, run: "askFarmhand" },
   { id: "srctool.tend.navigate.back", title: en.navigation.back, run: "back" },
   { id: "srctool.tend.navigate.forward", title: en.navigation.forward, run: "forward" },
 ];
