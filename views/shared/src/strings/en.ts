@@ -29,6 +29,14 @@ export const en = {
     none: (what: string) => `No ${what.toLowerCase()} found.`,
     found: (what: string, count: number) => `${what} (${count})`,
   },
+  farmhand: {
+    ask: "Ask Farmhand about this",
+    added: "Added to Farmhand. Type your question there and send it.",
+    missing: "To ask, install Farmhand and turn it on in this field.",
+    outside: "Only a file inside the project can be sent to Farmhand.",
+    nothing: "Open a file first.",
+    failed: (why: string) => `Farmhand didn't take it. ${why}`,
+  },
   editor: {
     empty: "Open a file from the tree.",
     close: (name: string) => `Close ${name}`,

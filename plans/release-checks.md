@@ -12,3 +12,4 @@ The same list goes into the release notes (the version's section of `CHANGELOG.m
 7. With Graft, the git gutter should mark a change; with two worktrees, switch both ways by the pill, once with an unsaved edit.
 8. On a Croft that has `providers.extensions`, install `tend-flutter`: in a Dart or Flutter project check errors, completion, hover, Reformat Code, F2, go to declaration, implementations, usages, Back and Forward, file structure, type and call hierarchy, and `tend_problems`.
 9. The same with `tend-swift` in an Xcode project on macOS: run Tend › Update Xcode Build Information first, then check usages, also in a Flutter `ios/` folder.
+10. Ask Farmhand (not in v0.2.0-m2.1; needs a Farmhand that takes it): select code, ask from the right-click menu and from the Tend menu; the reference should land in Farmhand's prompt, unsent, and Farmhand should show beside Tend. Without Farmhand, a right click gives the system's menu.

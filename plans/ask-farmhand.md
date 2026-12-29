@@ -1,6 +1,6 @@
 # Ask Farmhand about this (FR-25): design draft
 
-**Status: Proposed, waiting for Wiki's approval. Nothing is built.**
+**Status: approved as drafted (Wiki, 2026-12-29). Tend's side is built; Farmhand's is not.**
 Sources: vault `projects/tend/` 01 (FR-25, US-12), 03 (Protocol: "the interface is not designed yet"), 04 (context menu and Tend menu); Croft's `providers` API (0.10.0).
 
 ## What the user sees
@@ -9,11 +9,11 @@ Sources: vault `projects/tend/` 01 (FR-25, US-12), 03 (Protocol: "the interface 
 2. Farmhand's prompt gets a reference to it: the file, the lines and the code.
 3. The user types the question and sends it. **Nothing is sent to the agent by itself.**
 
-Without Farmhand installed and on in the field, the item is not shown.
+Without Farmhand installed and on in the field, the right-click menu is the system's own. Croft can't hide a menu item, so the one in the Tend menu stays and says what is missing. Shift and a right click always give the system's menu (cut, copy, paste).
 
 ## Interface
 
-Farmhand provides `srctool.farmhand/ask@1`; Tend lists it under `[interfaces] recommends`. Tend's sidecar calls it through `providers.call`; sprouts never call each other directly.
+Farmhand provides `srctool.farmhand/ask@1`; Tend lists it under `[interfaces] recommends`. Tend's editor view calls it through `providers.call`; sprouts never call each other directly. No sidecar is needed.
 
 Method `attach`:
 
@@ -35,23 +35,17 @@ Method `attach`:
 - `symbol` only when the language server names one. `unsaved` is true when the text differs from the file on disk.
 - Answer: `{}`. An error carries a message Tend shows in its status line.
 
-## Who does what
+## What Farmhand has to build
 
-| Where | Work |
-|---|---|
-| Tend | the menu item, an editor context menu (there is none yet), a sidecar method that makes the call, `providers.available` to show or hide the item |
-| Farmhand | declare `provides`, answer `providers.call`, put the reference into the current chat's prompt (a new chat if there is none) |
-| Croft | nothing, if the check below passes |
+1. In `sprout.toml`: `[interfaces] provides = ["srctool.farmhand/ask@1"]`, and an `api` range that includes the Croft it runs on (`^0.8` on `milestone/m3` does not include 0.10).
+2. In its **sidecar** (Croft delivers the call there, never to a view), answer the request `providers.call` with params `{ "interface": "srctool.farmhand/ask@1", "method": "attach", "params": {…} }`. Another `method` is `-32601`.
+3. `attach` params: `root` (string, the project root's `croft://` URI), `path` (string, under `root`, `/` separators, not percent-encoded), `startLine`, `endLine` (from 1, both included), `text` (string, at most 8 KB, may be empty on an empty line), `unsaved` (bool), and, only when known, `languageId` (`dart`, `kotlin`, `swift`, `objective-c`, `objective-cpp`) and `symbol` (dotted, `Greeting.text`).
+4. Add the reference to the prompt of the current chat (a new chat if there is none, in the project of `root`). Never send it: the user does.
+5. Answer `{}` within Croft's call timeout. A JSON-RPC error's `message` is shown in Tend's status line.
+6. After adding it, call `companions.show { viewId: "chat" }` so Farmhand is on screen. Declaring the interface makes an integration with Tend (on by default, ADR-53), which is what lets the companion show beside Tend; it also lets it open by itself there.
 
-The call goes through the sidecar, so it needs Tend's `lsp` part or a small part of its own: the editor alone has no sidecar (TD-1). **Pick:** the sidecar starts only when the item is used.
+Croft needs nothing new.
 
-## To check before building
+## Not checked
 
-- Whether Farmhand can bring its companion on screen after a call from another sprout (`companions.show`). If not, Croft needs that, and until then Tend says "Added to Farmhand".
-- Whether a sprout's view may call `providers.call` itself; then Tend needs no sidecar for this.
-
-## Questions for Wiki
-
-1. Add to the prompt and let you send it (**pick**), or send at once with a fixed question like "Explain this"?
-2. Include the code itself (**pick**: the agent sees what you see, also when unsaved), or only the path and lines?
-3. Right-click menu and Tend menu only (**pick**), or also a key? IntelliJ has no equivalent key.
+Read in Croft 0.10.1's code, not tried in a Croft window: that the call from Tend's view reaches Farmhand, and that Farmhand's companion then shows beside Tend.

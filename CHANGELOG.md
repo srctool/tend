@@ -2,6 +2,7 @@
 
 ## Unreleased
 - Built against Croft 0.10.0, the first release that lists installed language extensions.
+- Ask Farmhand about this (Tend menu, or right click in the editor): the file, lines and code go into Farmhand's prompt for you to send. It needs a Farmhand that takes them, which none does yet. Shift and right click give the system's menu.
 
 ## 0.2.0-m2.1
 A pre-release of M2 for checking by hand. Nothing here has run in a real Croft window.

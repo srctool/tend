@@ -80,6 +80,7 @@ export async function startHarness({
   shell = process.env.SHELL ?? "/bin/sh",
   sidecar: command,
 }) {
+  const attached = [];
   const root = realpathSync(project);
   const token = randomBytes(24).toString("hex");
   const { server, url } = await serve(view, { inject: client(token) });
@@ -187,20 +188,25 @@ export async function startHarness({
     });
     peer.handle("fs.unwatch", ({ watchId }) => watchers.get(watchId)?.close() ?? null);
     // A stand-in for Graft: line 2 of any file is "changed".
-    peer.handle("providers.call", ({ params }) => ({
-      hunks: params.path.endsWith("g.txt")
-        ? [
-            {
-              newStart: 2,
-              newCount: 1,
-              lines: [
-                { kind: "removed", text: "was" },
-                { kind: "added", text: "is" },
-              ],
-            },
-          ]
-        : [],
-    }));
+    // A stand-in for Farmhand; what it was asked to attach is read back by the test.
+    peer.handle("providers.available", () => ({ available: true, version: "1" }));
+    peer.handle("providers.call", ({ method, params }) => {
+      if (method === "attach") {
+        attached.push(params);
+        return {};
+      }
+      const changed = [
+        {
+          newStart: 2,
+          newCount: 1,
+          lines: [
+            { kind: "removed", text: "was" },
+            { kind: "added", text: "is" },
+          ],
+        },
+      ];
+      return { hunks: params.path.endsWith("g.txt") ? changed : [] };
+    });
     peer.handle("ui.confirm", () => ({ confirmed: true }));
     peer.handle("terminal.open", ({ cwd }) => {
       const folder = realpathSync(fileURLToPath(cwd));
@@ -248,6 +254,7 @@ export async function startHarness({
     // The companions the view asked the host to show.
     shown,
     // What the host asks of the view, such as `lifecycle.saveState`.
+    attached,
     request: (method, params) => latest.request(method, params),
     notify: (method, params) => latest.notify(method, params),
     close: () => {

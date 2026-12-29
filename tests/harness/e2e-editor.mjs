@@ -223,6 +223,24 @@ try {
   await mark.click();
   assert.equal(await page.locator(".cm-old").innerText(), "was");
 
+  // FR-25: a right click asks Farmhand about the line clicked, without a language server.
+  await page.locator(".pane:last-child .cm-line").nth(1).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Ask Farmhand about this" }).click();
+  await until(async () => harness.attached.length === 1);
+  const { root: under, ...reference } = harness.attached[0];
+  assert.equal(under, pathToFileURL(project).href);
+  assert.deepEqual(reference, {
+    path: "g.txt",
+    startLine: 2,
+    endLine: 2,
+    text: "is",
+    unsaved: false,
+  });
+  await until(async () =>
+    (await page.locator(".status").innerText()).startsWith("Added to Farmhand"),
+  );
+  assert.equal(await page.getByRole("menu").count(), 0);
+
   assert.deepEqual(errors, []);
   console.log("editor e2e: ok");
 } finally {
